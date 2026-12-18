@@ -4,9 +4,9 @@ This project grew out of my 2025 reading course (MAT495, University of Toronto),
 
 ## The question
 
-We usually observe a network on n nodes that is part of a larger population network on N nodes. Suppose a model is fitted to the observed part. Does it describe the same thing it would describe on the full network?
+We usually observe a network on $n$ nodes that is part of a larger population network on $N$ nodes. Suppose a model is fitted to the observed part. Does it describe the same thing it would describe on the full network?
 
-Following Crane [1, Ch. 3], a family of distributions (Y_n) is **consistent under selection** if the induced subgraph on the first n vertices of Y_N has the same distribution as Y_n:
+Following Crane [1, Ch. 3], a family of distributions ($Y_n$) is **consistent under selection** if the induced subgraph on the first $n$ vertices of $Y_N$ has the same distribution as $Y_n$:
 
 $$S_{n,N}\,Y_N \overset{d}{=} Y_n \quad \text{for all } n \le N.$$
 
@@ -14,29 +14,29 @@ If this fails, a parameter fitted to a sample means something different from the
 
 ## What's here so far
 
-For small N, I compute both sides **exactly**. I list every graph on N vertices (2^21 graphs at N = 7), get the distribution of the induced subgraph, and measure the total variation distance from the n-vertex model.
+For small $N$, I compute both sides **exactly**. I list every graph on $N$ vertices ($2^{21}$ graphs at $N = 7$), get the distribution of the induced subgraph, and measure the total variation distance from the $n$-vertex model.
 
 | Model | Consistent under selection? |
 |---|---|
-| Erdős–Rényi–Gilbert, P(edge) = p | Yes (tested exactly, N = 5 → n = 3) |
+| Erdős–Rényi–Gilbert, $P(\text{edge}) = p$ | Yes (tested exactly, $N = 5 \to n = 3$) |
 | ERGM with edge term only | Yes (same model as above) |
-| ERGM with triangle term, P(y) ∝ exp(θ · #triangles) | **No** for every θ ≠ 0 |
+| ERGM with triangle term, $P(y) \propto \exp(\theta \, T(y))$, $T(y)$ = number of triangles | **No** for every $\theta \neq 0$ |
 
 ![Consistency gap of the triangle ERGM](figures/triangle_ergm_gap.png)
 
-**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \cdot \#\text{triangles})$, for $N = 4, 5, 6$ and $\theta \in [0, 3]$. Both distributions are computed exactly by enumerating all graphs on N vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small N.
+**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6$ and $\theta \in [0, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$.
 
-The gap is zero at θ = 0, grows with N, and peaks at a moderate θ. At large θ, both distributions pile up on the complete graph, so the gap shrinks again. Explaining why it peaks where it does is one of the next steps.
+The gap is zero at $\theta = 0$, grows with $N$, and peaks at a moderate $\theta$. At large $\theta$, both distributions pile up on the complete graph, so the gap shrinks again. Explaining why it peaks where it does is one of the next steps.
 
-For example, with θ = 1, the 3-node model gives the triangle probability e/(7 + e) ≈ 0.280. That matches the hand calculation in my notes. But if you take 3 nodes from the 4-node model with the same θ, the probability is ≈ 0.478.
+For example, with $\theta = 1$, the 3-node model gives the triangle probability $e/(7 + e) \approx 0.280$. That matches the hand calculation in my notes. But if you take 3 nodes from the 4-node model with the same $\theta$, the probability is $\approx 0.478$.
 
 ## Roadmap
 
-- [ ] p₁ model (directed, with reciprocity ρ and attractiveness α_i, β_j). Check numerically the consistency I proved in Exercise 3.1.
-- [ ] Extend the exact computation to N = 7. Then use MCMC for larger N and track how the gap grows.
-- [ ] Explain the shape of the gap curve (where it peaks, and how that depends on N).
+- [ ] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1.
+- [ ] Extend the exact computation to $N = 7$. Then use MCMC for larger $N$ and track how the gap grows.
+- [ ] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
-- [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is 3 + δ/m. Answer the question in my notes about what δ means as δ → −m.
+- [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
 - [ ] Two-page write-up (PDF).
 
 ## Running it
