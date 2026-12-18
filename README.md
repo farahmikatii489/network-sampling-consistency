@@ -1,1 +1,51 @@
-# network-sampling-consistency
+# When does a network model survive sampling?
+
+This project grew out of my 2025 reading course (MAT495, University of Toronto), where I worked through chapters 1–4 of Harry Crane's *Probabilistic Foundations of Statistical Network Analysis* (Chapman & Hall/CRC, 2019). My notes from the course are in [`docs/reading-course-2025/`](docs/reading-course-2025/). The project picks up an example I left unfinished on page 4 of those notes.
+
+## The question
+
+We usually observe a network on n nodes that is part of a larger population network on N nodes. Suppose a model is fitted to the observed part. Does it describe the same thing it would describe on the full network?
+
+In Crane's terms, a family of distributions (Y_n) is **consistent under selection** if the induced subgraph on the first n vertices of Y_N has the same distribution as Y_n:
+
+$$S_{n,N}\,Y_N \overset{d}{=} Y_n \quad \text{for all } n \le N.$$
+
+If this fails, a parameter fitted to a sample means something different from the same parameter on the population.
+
+## What's here so far
+
+For small N, I compute both sides **exactly**. I list every graph on N vertices (2^21 graphs at N = 7), get the distribution of the induced subgraph, and measure the total variation distance from the n-vertex model.
+
+| Model | Consistent under selection? |
+|---|---|
+| Erdős–Rényi–Gilbert, P(edge) = p | Yes (tested exactly, N = 5 → n = 3) |
+| ERGM with edge term only | Yes (same model as above) |
+| ERGM with triangle term, P(y) ∝ exp(θ · #triangles) | **No** for every θ ≠ 0 |
+
+![Consistency gap of the triangle ERGM](figures/triangle_ergm_gap.png)
+
+The gap is zero at θ = 0, grows with N, and peaks at a moderate θ. At large θ, both distributions pile up on the complete graph, so the gap shrinks again. Explaining why it peaks where it does is one of the next steps.
+
+For example, with θ = 1, the 3-node model gives the triangle probability e/(7 + e) ≈ 0.280. That matches the hand calculation in my notes. But if you take 3 nodes from the 4-node model with the same θ, the probability is ≈ 0.478.
+
+## Roadmap
+
+- [ ] p₁ model (directed, with reciprocity ρ and attractiveness α_i, β_j). Check numerically the consistency I proved in Exercise 3.1.
+- [ ] Extend the exact computation to N = 7. Then use MCMC for larger N and track how the gap grows.
+- [ ] Explain the shape of the gap curve (where it peaks, and how that depends on N).
+- [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
+- [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is 3 + δ/m. Answer the question in my notes about what δ means as δ → −m.
+- [ ] Two-page write-up (PDF).
+
+## Running it
+
+```bash
+pip install -e ".[dev]"
+pytest
+python scripts/plot_gap.py
+```
+
+## References
+
+- H. Crane (2019). *Probabilistic Foundations of Statistical Network Analysis*. Chapman & Hall/CRC. Chapters 1–4.
+- C. R. Shalizi and A. Rinaldo (2013). Consistency under sampling of exponential random graph models. *Annals of Statistics* 41(2), 508–535.
