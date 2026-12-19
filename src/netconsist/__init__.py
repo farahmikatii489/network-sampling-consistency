@@ -1,3 +1,21 @@
-from .models import erdos_renyi, ergm, select, tv_distance, consistency_gap
+from .models import (
+    consistency_gap,
+    erdos_renyi,
+    ergm,
+    p1,
+    p1_dyad,
+    p1_product_form,
+    select,
+    tv_distance,
+)
 
-__all__ = ["erdos_renyi", "ergm", "select", "tv_distance", "consistency_gap"]
+__all__ = [
+    "consistency_gap",
+    "erdos_renyi",
+    "ergm",
+    "p1",
+    "p1_dyad",
+    "p1_product_form",
+    "select",
+    "tv_distance",
+]
