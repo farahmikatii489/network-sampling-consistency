@@ -34,7 +34,7 @@ For example, with $\theta = 1$, the 3-node model gives the triangle probability 
 
 ## Roadmap
 
-- [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1.
+- [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
 - [ ] Extend the exact computation to $N = 7$. Then use MCMC for larger $N$ and track how the gap grows.
 - [ ] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
