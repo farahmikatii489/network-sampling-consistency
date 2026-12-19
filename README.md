@@ -20,6 +20,8 @@ For small $N$, I compute both sides **exactly**. I list every graph on $N$ verti
 |---|---|
 | Erdős–Rényi–Gilbert, $P(\text{edge}) = p$ | Yes (tested exactly, $N = 5 \to n = 3$) |
 | ERGM with edge term only | Yes (same model as above) |
+| $p_1$ model (directed; reciprocity $\rho$, sender $\alpha_i$, receiver $\beta_j$) [3] | Yes (tested exactly, $N = 5 \to n = 2, 3, 4$; gap $< 10^{-14}$) |
+| $p_1$ plus $\tau \cdot$ (number of transitive triads $i \to j \to k,\ i \to k$) | **No** (gap $\approx 0.30$ at $\tau = 0.5$, $N = 4 \to n = 3$) |
 | ERGM with triangle term, $P(y) \propto \exp(\theta \, T(y))$, $T(y)$ = number of triangles | **No** for every $\theta \neq 0$ |
 
 ![Consistency gap of the triangle ERGM](figures/triangle_ergm_gap.png)
@@ -32,7 +34,7 @@ For example, with $\theta = 1$, the 3-node model gives the triangle probability 
 
 ## Roadmap
 
-- [ ] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1.
+- [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
 - [ ] Extend the exact computation to $N = 7$. Then use MCMC for larger $N$ and track how the gap grows.
 - [ ] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
@@ -52,3 +54,5 @@ python scripts/plot_gap.py
 [1] H. Crane. *Probabilistic Foundations of Statistical Network Analysis*. Monographs on Statistics and Applied Probability 157. Chapman & Hall/CRC, Boca Raton, FL, 2018. ISBN 978-1-138-63015-4. Chapters 1–4.
 
 [2] C. R. Shalizi and A. Rinaldo. Consistency under sampling of exponential random graph models. *Annals of Statistics*, 41(2):508–535, 2013. [doi:10.1214/12-AOS1044](https://doi.org/10.1214/12-AOS1044)
+
+[3] P. W. Holland and S. Leinhardt. An exponential family of probability distributions for directed graphs. *Journal of the American Statistical Association*, 76(373):33–50, 1981.
