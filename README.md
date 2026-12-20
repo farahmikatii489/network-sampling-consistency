@@ -14,7 +14,7 @@ If this fails, a parameter fitted to a sample means something different from the
 
 ## What's here so far
 
-For small $N$, I compute both sides **exactly**. I list every graph on $N$ vertices ($2^{21}$ graphs at $N = 7$), get the distribution of the induced subgraph, and measure the total variation distance from the $n$-vertex model.
+For small $N$, I compute both sides **exactly**. I list every graph on $N$ vertices (so far up to $N = 6$ for undirected models, $2^{15}$ graphs, and $N = 5$ for directed ones, $2^{20}$ graphs), get the distribution of the induced subgraph, and measure the total variation distance from the $n$-vertex model.
 
 | Model | Consistent under selection? |
 |---|---|
