@@ -12,7 +12,7 @@ from netconsist import consistency_gap, ergm
 thetas = np.linspace(0, 3, 31)
 n = 3
 fig, ax = plt.subplots(figsize=(6, 4))
-for N in (4, 5, 6):
+for N in (4, 5, 6, 7):
     gaps = [consistency_gap(ergm, N, n, theta_triangles=t) for t in thetas]
     ax.plot(thetas, gaps, label=f"N = {N}")
 ax.set_xlabel("triangle parameter θ")

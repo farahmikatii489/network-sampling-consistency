@@ -14,7 +14,7 @@ If this fails, a parameter fitted to a sample means something different from the
 
 ## What's here so far
 
-For small $N$, I compute both sides **exactly**. I list every graph on $N$ vertices (so far up to $N = 6$ for undirected models, $2^{15}$ graphs, and $N = 5$ for directed ones, $2^{20}$ graphs), get the distribution of the induced subgraph, and measure the total variation distance from the $n$-vertex model.
+For small $N$, I compute both sides **exactly**. I list every graph on $N$ vertices (up to $N = 7$ for undirected models, $2^{21}$ graphs, and $N = 5$ for directed ones, $2^{20}$ graphs), get the distribution of the induced subgraph, and measure the total variation distance from the $n$-vertex model.
 
 | Model | Consistent under selection? |
 |---|---|
@@ -26,7 +26,7 @@ For small $N$, I compute both sides **exactly**. I list every graph on $N$ verti
 
 ![Consistency gap of the triangle ERGM](figures/triangle_ergm_gap.png)
 
-**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6$ and $\theta \in [0, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$.
+**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6, 7$ and $\theta \in [0, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$.
 
 The gap is zero at $\theta = 0$, grows with $N$, and peaks at a moderate $\theta$. At large $\theta$, both distributions pile up on the complete graph, so the gap shrinks again. Explaining why it peaks where it does is one of the next steps.
 
@@ -35,7 +35,8 @@ For example, with $\theta = 1$, the 3-node model gives the triangle probability 
 ## Roadmap
 
 - [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
-- [ ] Extend the exact computation to $N = 7$. Then use MCMC for larger $N$ and track how the gap grows.
+- [x] Extend the exact computation to $N = 7$.
+- [ ] Use MCMC for larger $N$ and track how the gap grows.
 - [ ] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
 - [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
