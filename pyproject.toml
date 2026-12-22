@@ -3,7 +3,7 @@ name = "netconsist"
 version = "0.1.0"
 description = "Exact checks of consistency under selection for small random graph models"
 requires-python = ">=3.10"
-dependencies = ["numpy", "matplotlib"]
+dependencies = ["numpy", "matplotlib", "numba"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
