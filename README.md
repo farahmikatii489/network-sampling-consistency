@@ -32,11 +32,30 @@ The gap is zero at $\theta = 0$, grows with $N$, and peaks at a moderate $\theta
 
 For example, with $\theta = 1$, the 3-node model gives the triangle probability $e/(7 + e) \approx 0.280$. That matches the hand calculation in my notes. But if you take 3 nodes from the 4-node model with the same $\theta$, the probability is $\approx 0.478$.
 
+## Larger networks: MCMC
+
+Enumeration stops at $N = 7$. For larger $N$, [`src/netconsist/mcmc.py`](src/netconsist/mcmc.py) samples from the triangle ERGM with a Metropolis chain. Each step proposes flipping one vertex pair $(i, j)$. The flip changes the triangle count by $\pm c_{ij}$, the number of common neighbours of $i$ and $j$, so it is accepted with probability $\min(1, e^{\pm\theta c_{ij}})$ and the normalising constant is never needed.
+
+Because the model is exchangeable, the distribution of a 3-vertex sample depends only on its number of edges $k \in \{0, 1, 2, 3\}$, and the gap reduces to $\tfrac12 \sum_k |P_N(k) - P_3(k)|$ with $P_3 = (1, 3, 3, e^\theta)/(7 + e^\theta)$. Each sample contributes the fraction of all $\binom{N}{3}$ vertex triples with $k$ edges, computed from the edge, triangle and wedge counts.
+
+Checks (in [`tests/test_mcmc.py`](tests/test_mcmc.py)):
+
+- the triple counts match brute force, and the running edge and triangle counts stay exact;
+- for $N = 5, 6, 7$ the MCMC gap matches the exact value to within $0.002$;
+- at $\theta = 0$ (Erdős–Rényi with $p = 1/2$) the estimated gap is $\approx 0$;
+- every estimate uses four chains, two started from the empty graph and two from the complete graph. In every run so far they agree.
+
+![Selection gap as N grows](figures/triangle_ergm_gap_vs_N.png)
+
+**Figure 2.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM at fixed $\theta$, as the population size $N$ grows. Filled markers: exact enumeration ($N \le 7$). Open markers: MCMC, 4 chains × 2,000 samples, error bars $\pm 2$ standard errors (mostly smaller than the markers). Dashed lines: the limit $7/(7 + e^\theta)$, reached when $S_{3,N}Y_N$ is almost surely a triangle. Data: [`results/gap_vs_N.csv`](results/gap_vs_N.csv); code: [`scripts/plot_gap_vs_N.py`](scripts/plot_gap_vs_N.py).
+
+For every $\theta > 0$ in the figure, the gap rises to $7/(7 + e^\theta)$, and smaller $\theta$ needs a larger $N$ to get there. Derivation of the sampler and the limit: [`docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf`](docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf).
+
 ## Roadmap
 
 - [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
 - [x] Extend the exact computation to $N = 7$.
-- [ ] Use MCMC for larger $N$ and track how the gap grows.
+- [x] Use MCMC for larger $N$ and track how the gap grows.
 - [ ] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
 - [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
@@ -48,6 +67,7 @@ For example, with $\theta = 1$, the 3-node model gives the triangle probability 
 pip install -e ".[dev]"
 pytest
 python scripts/plot_gap.py
+python scripts/plot_gap_vs_N.py   # about 15 seconds
 ```
 
 ## References
