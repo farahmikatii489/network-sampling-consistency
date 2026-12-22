@@ -49,7 +49,7 @@ Checks (in [`tests/test_mcmc.py`](tests/test_mcmc.py)):
 
 **Figure 2.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM at fixed $\theta$, as the population size $N$ grows. Filled markers: exact enumeration ($N \le 7$). Open markers: MCMC, 4 chains × 2,000 samples, error bars $\pm 2$ standard errors (mostly smaller than the markers). Dashed lines: the limit $7/(7 + e^\theta)$, reached when $S_{3,N}Y_N$ is almost surely a triangle. Data: [`results/gap_vs_N.csv`](results/gap_vs_N.csv); code: [`scripts/plot_gap_vs_N.py`](scripts/plot_gap_vs_N.py).
 
-For every $\theta > 0$ in the figure, the gap rises to $7/(7 + e^\theta)$, and smaller $\theta$ needs a larger $N$ to get there.
+For every $\theta > 0$ in the figure, the gap rises to $7/(7 + e^\theta)$, and smaller $\theta$ needs a larger $N$ to get there. Derivation of the sampler and the limit: [`docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf`](docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf).
 
 ## Roadmap
 
