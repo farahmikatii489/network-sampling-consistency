@@ -5,10 +5,10 @@ import numpy as np
 
 from .graphs import (
     all_digraphs,
-    all_graphs,
+    all_edge_counts,
+    all_triangle_counts,
     ordered_pairs,
     selection_index,
-    triangle_counts,
 )
 
 
@@ -19,9 +19,8 @@ def _normalise(logw):
 
 def erdos_renyi(n, p):
     """P(Y_n = y) for the Erdős–Rényi–Gilbert model: each edge independently w.p. p."""
-    g = all_graphs(n)
-    edges = g.sum(axis=1)
-    return _normalise(edges * np.log(p) + (g.shape[1] - edges) * np.log1p(-p))
+    edges = all_edge_counts(n)
+    return _normalise(edges * np.log(p) + (n * (n - 1) // 2 - edges) * np.log1p(-p))
 
 
 def ergm(n, theta_edges=0.0, theta_triangles=0.0):
@@ -29,8 +28,7 @@ def ergm(n, theta_edges=0.0, theta_triangles=0.0):
 
     theta_triangles = 0 reduces to Erdős–Rényi with p = e^θ_E / (1 + e^θ_E).
     """
-    g = all_graphs(n)
-    logw = theta_edges * g.sum(axis=1) + theta_triangles * triangle_counts(g, n)
+    logw = theta_edges * all_edge_counts(n) + theta_triangles * all_triangle_counts(n)
     return _normalise(logw)
 
 

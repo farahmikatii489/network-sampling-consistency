@@ -31,3 +31,16 @@ def test_matches_hand_calculation():
     assert np.isclose(ergm(3, theta_triangles=theta)[-1], np.e / (7 + np.e))
     # 3 nodes selected from the 4-node model: no longer matches
     assert not np.isclose(select(ergm(4, theta_triangles=theta), 4, 3)[-1], np.e / (7 + np.e))
+
+
+def test_cached_enumerations_are_read_only():
+    from netconsist.graphs import all_triangle_counts, selection_index
+    for a in (all_graphs(4), all_triangle_counts(4), selection_index(5, 3)):
+        with pytest.raises(ValueError):
+            a[0] = 1
+
+
+def test_gap_grows_with_N():
+    # Triangle ERGM at θ = 1: the selection gap increases from N = 4 to N = 7.
+    gaps = [consistency_gap(ergm, N, 3, theta_triangles=1.0) for N in (4, 5, 6, 7)]
+    assert all(a < b for a, b in zip(gaps, gaps[1:]))
