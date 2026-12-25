@@ -26,9 +26,9 @@ For small $N$, I compute both sides **exactly**. I list every graph on $N$ verti
 
 ![Consistency gap of the triangle ERGM](figures/triangle_ergm_gap.png)
 
-**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6, 7$ and $\theta \in [0, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$.
+**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6, 7$ and $\theta \in [0, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$. Dotted lines: the mean-field prediction (see below). Circles mark the exact peaks, crosses the mean-field peaks.
 
-The gap is zero at $\theta = 0$, grows with $N$, and peaks at a moderate $\theta$. At large $\theta$, both distributions pile up on the complete graph, so the gap shrinks again. Explaining why it peaks where it does is one of the next steps.
+The gap is zero at $\theta = 0$, grows with $N$, and peaks at a moderate $\theta$. At large $\theta$ the sample from $Y_N$ is almost always a triangle, so the gap follows the falling curve $7/(7 + e^\theta)$, the probability that $Y_3$ is *not* a triangle. Why the peak sits where it does is explained in the mean-field section below.
 
 For example, with $\theta = 1$, the 3-node model gives the triangle probability $e/(7 + e) \approx 0.280$. That matches the hand calculation in my notes. But if you take 3 nodes from the 4-node model with the same $\theta$, the probability is $\approx 0.478$.
 
@@ -51,12 +51,44 @@ Checks (in [`tests/test_mcmc.py`](tests/test_mcmc.py)):
 
 For every $\theta > 0$ in the figure, the gap rises to $7/(7 + e^\theta)$, and smaller $\theta$ needs a larger $N$ to get there. Derivation of the sampler and the limit: [`docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf`](docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf).
 
+## Why the curve has this shape: mean-field
+
+Given every other edge, edge $(i, j)$ is present with probability $\sigma(\theta c_{ij})$, where $\sigma$ is the logistic function. Replacing $c_{ij}$ by its mean $(N-2)p^2$, as if the other edges were independent with density $p$, gives
+
+$$p = \sigma\big(a\,p^2\big), \qquad a = \theta\,(N - 2).$$
+
+For every $a \ge 0$ this has exactly one solution $p^*(a)$. It rises from $\tfrac12$ at $a = 0$, with $1 - p^*(a) \approx e^{-a}$ for large $a$. Treating the three sampled edges as independent gives $P_N(k) \approx \text{Binomial}(3, p^*)$, and once the switch is under way
+
+$$\text{gap} \approx (p^*)^3 - \frac{e^\theta}{7 + e^\theta}.$$
+
+Code: [`src/netconsist/meanfield.py`](src/netconsist/meanfield.py); checks: [`tests/test_meanfield.py`](tests/test_meanfield.py).
+
+What this explains:
+
+1. **One combination of $\theta$ and $N$.** The density depends only on $a = \theta(N-2)$, so the probability that a sample is a triangle falls on a single curve for every $\theta$ and $N$ (Figure 3a).
+2. **A smooth switch, not a jump.** Because the solution is unique, the density rises smoothly with $a$. This is consistent with chains started from the empty and the complete graph always agreeing. $P_N(3)$ passes $\tfrac12$ at $a \approx 2.1$, and the gap reaches half its limit at $a \approx 2.3$–$2.5$, so the switch happens at $\theta \sim 1/N$.
+3. **The size of the gap.** Over all 56 exact and MCMC points the mean-field gap is off by $0.0075$ on average, and by at most $0.01$ for $N \ge 15$ (Figure 3b). It is worst at $N = 4$ (error up to $0.07$), where $c_{ij}$ has only two terms.
+4. **Where the peak is.** At fixed $N$, $(p^*)^3$ rises at rate $\approx 3(N-2)e^{-\theta(N-2)}$ and $e^\theta/(7+e^\theta)$ at rate $7e^\theta/(7+e^\theta)^2$. Setting them equal gives
+   $$\theta_{\text{peak}}\,(N - 2) \approx \ln(N - 2) + \ln\tfrac{192}{7},$$
+   so the peak sits at $\theta \sim \log N / N$, later than the switch. Its height tends to $7/8$ as $N \to \infty$.
+
+| $N$ | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|
+| exact peak $\theta$ | 1.87 | 1.36 | 1.09 | 0.92 |
+| mean-field peak $\theta$ | 1.75 | 1.30 | 1.06 | 0.90 |
+
+![Mean-field collapse and fit](figures/meanfield_collapse.png)
+
+**Figure 3.** (a) Probability that the 3-vertex sample is a triangle, $P_N(3)$, against $a = \theta(N-2)$, for the four values of $\theta$ in Figure 2. Filled markers: exact ($N \le 7$); open markers: MCMC. Black line: the mean-field prediction $(p^*(a))^3$. (b) The gap against $N$ (markers, as in Figure 2) with the mean-field prediction for each $\theta$ (lines). The kinks in the lines are real: TV is a sum of absolute values, so its slope changes when one of the differences $P_N(k) - P_3(k)$ changes sign. Code: [`scripts/plot_meanfield.py`](scripts/plot_meanfield.py).
+
+The approximation ignores correlations between edges, which is why it improves as $N$ grows and $c_{ij}$ concentrates around its mean. For dense graphs in the large-$N$ limit, Chatterjee and Diaconis [4] make this rigorous: with a nonnegative triangle parameter the model is close to an Erdős–Rényi graph whose density solves a variational problem of the same form.
+
 ## Roadmap
 
 - [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
 - [x] Extend the exact computation to $N = 7$.
 - [x] Use MCMC for larger $N$ and track how the gap grows.
-- [ ] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
+- [x] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
 - [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
 - [ ] Two-page write-up (PDF).
@@ -67,7 +99,8 @@ For every $\theta > 0$ in the figure, the gap rises to $7/(7 + e^\theta)$, and s
 pip install -e ".[dev]"
 pytest
 python scripts/plot_gap.py
-python scripts/plot_gap_vs_N.py   # about 15 seconds
+python scripts/plot_gap_vs_N.py   # about 15 seconds; writes results/gap_vs_N.csv
+python scripts/plot_meanfield.py  # reads results/gap_vs_N.csv
 ```
 
 ## References
@@ -77,3 +110,5 @@ python scripts/plot_gap_vs_N.py   # about 15 seconds
 [2] C. R. Shalizi and A. Rinaldo. Consistency under sampling of exponential random graph models. *Annals of Statistics*, 41(2):508–535, 2013. [doi:10.1214/12-AOS1044](https://doi.org/10.1214/12-AOS1044)
 
 [3] P. W. Holland and S. Leinhardt. An exponential family of probability distributions for directed graphs. *Journal of the American Statistical Association*, 76(373):33–50, 1981.
+
+[4] S. Chatterjee and P. Diaconis. Estimating and understanding exponential random graph models. *Annals of Statistics*, 41(5):2428–2461, 2013. [doi:10.1214/13-AOS1155](https://doi.org/10.1214/13-AOS1155)
