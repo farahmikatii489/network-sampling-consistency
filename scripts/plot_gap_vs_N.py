@@ -1,7 +1,7 @@
 """Figure 2: selection gap of the triangle ERGM as N grows, at fixed θ.
 
 Exact values by enumeration for N ≤ 7, MCMC estimates beyond that.
-Writes results/gap_vs_N.csv and figures/triangle_ergm_gap_vs_N.png.
+Writes results/gap_vs_N.csv (gap and the estimated P_N(k), columns p0-p3) and figures/triangle_ergm_gap_vs_N.png.
 
 Usage: python scripts/plot_gap_vs_N.py   (about a minute)
 """
@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from netconsist import consistency_gap, ergm
-from netconsist.mcmc import estimate_gap
+from netconsist.mcmc import estimate_gap, exact_selected_probs
 
 ROOT = Path(__file__).resolve().parents[1]
 THETAS = [0.1, 0.25, 0.5, 1.0]
@@ -24,13 +24,16 @@ rows = []
 for theta in THETAS:
     for N in EXACT_N:
         gap = consistency_gap(ergm, N, 3, theta_triangles=theta)
-        rows.append(dict(theta=theta, N=N, method="exact", gap=gap, se=0.0, chains_agree=""))
+        probs = exact_selected_probs(N, theta)
+        rows.append(dict(theta=theta, N=N, method="exact", gap=gap, se=0.0, chains_agree="",
+                         **{f"p{k}": probs[k] for k in range(4)}))
     for N in MCMC_N:
         est = estimate_gap(N, theta, n_samples=2_000, n_chains=4,
                            burn_in=500 * comb(N, 2), seed=N)
         spread = est["chain_gaps"].max() - est["chain_gaps"].min()
         rows.append(dict(theta=theta, N=N, method="mcmc", gap=est["gap"], se=est["se"],
-                         chains_agree=bool(spread < 0.02)))
+                         chains_agree=bool(spread < 0.02),
+                         **{f"p{k}": est["p_hat"][k] for k in range(4)}))
         print(f"θ={theta:<5} N={N:<3} gap={est['gap']:.4f} ± {est['se']:.4f}")
 
 (ROOT / "results").mkdir(exist_ok=True)
