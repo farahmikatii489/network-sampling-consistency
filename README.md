@@ -61,7 +61,7 @@ For every $a \ge 0$ this has exactly one solution $p^*(a)$. It rises from $\tfra
 
 $$\text{gap} \approx (p^*)^3 - \frac{e^\theta}{7 + e^\theta}.$$
 
-Code: [`src/netconsist/meanfield.py`](src/netconsist/meanfield.py); checks: [`tests/test_meanfield.py`](tests/test_meanfield.py).
+Code: [`src/netconsist/meanfield.py`](src/netconsist/meanfield.py); checks: [`tests/test_meanfield.py`](tests/test_meanfield.py). Derivation: [`docs/project-notes/2026-12-25_meanfield_gap_shape.pdf`](docs/project-notes/2026-12-25_meanfield_gap_shape.pdf).
 
 What this explains:
 
