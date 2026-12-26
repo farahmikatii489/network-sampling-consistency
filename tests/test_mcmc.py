@@ -49,9 +49,12 @@ def test_triple_counts_on_k4():
 
 def test_incremental_counts_stay_correct():
     adj = random_graph(12, 0.3, 0)
-    counts, _, E, T = _run_chain(adj, 0.3, 5_000, 1, 1, 0)
+    counts, _, _, E, T, tv = _run_chain(adj, 0.3, -0.2, 5_000, 1, 1, 0)
     assert E == adj.sum() // 2
     assert T == sum(adj[a, b] & adj[a, c] & adj[b, c] for a, b, c in combinations(range(12), 3))
+    tv_brute = [sum(adj[v, b] & adj[v, c] & adj[b, c] for b, c in combinations(range(12), 2)
+                    if v not in (b, c)) for v in range(12)]
+    assert np.array_equal(tv, tv_brute)
     assert np.array_equal(counts[0], brute_force_triples(adj))
 
 

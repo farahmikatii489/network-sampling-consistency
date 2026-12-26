@@ -83,13 +83,40 @@ What this explains:
 
 The approximation ignores correlations between edges, which is why it improves as $N$ grows and $c_{ij}$ concentrates around its mean. For dense graphs in the large-$N$ limit, Chatterjee and Diaconis [4] make this rigorous: with a nonnegative triangle parameter the model is close to an Erdős–Rényi graph whose density solves a variational problem of the same form.
 
++## Other Sampling Schemes
++
++Consistency under selection assumes the observed vertices are chosen without looking at the network. Many real samples are not: they are reached through edges. Following Crane [1, Ch. 3], a sampling scheme chooses which vertices are observed, and the choice may depend on $Y_N$. [`src/netconsist/sampling.py`](src/netconsist/sampling.py) compares four schemes, each observing the induced subgraph on 3 vertices:
++
++| Scheme | How the 3 vertices are chosen | P(sample is a triangle), given the population graph |
++|---|---|---|
++| vertex | uniformly at random | $T / \binom{N}{3}$ |
++| edge | a uniformly random edge, then a uniformly random third vertex | $3T / \big(E(N-2)\big)$ |
++| path | a uniformly random 2-path $i - j - k$ | $3T / W$ (global clustering coefficient) |
++| snowball | a uniformly random seed of degree $\ge 2$, then 2 of its neighbours | mean local clustering coefficient |
++
++Here $E$ is the number of edges, $T$ is the number of triangles and $W$ is the numbr of 2-paths. Two conventions: each scheme is conditioned on producing a sample, and the sample is compared with $Y_3$ up to relabelling. For exchangeable models, vertex sampling is the same as selection.
++
++Exact values come from enumeration ($N \le 7$); for larger $N$ the MCMC sampler records all four schemes at once, keeping a running count of triangles at each vertex. Checks in [`tests/test_sampling.py`](tests/test_sampling.py): the formulas match a literal enumeration of every possible sample, vertex sampling reproduces the selection results, MCMC matches the exact distributions to within $0.001$, and Erdős–Rényi reaches the large-$N$ limits below. Derivations: [`docs/project-notes/2026-12-26_sampling_schemes.pdf`](docs/project-notes/2026-12-26_sampling_schemes.pdf).
++
++![Sampling schemes](figures/sampling_schemes.png)
++
++**Figure 4.** The 3-vertex sample under four schemes, compared with $Y_3$, for Erdős–Rényi with $p = 1/2$ (top) and the triangle ERGM with $\theta = 0.1$ (bottom). Left: TV distance from $Y_3$. Right: probability that the sample is a triangle; dashed line: the value for $Y_3$. Filled markers: exact; open markers: MCMC (4 chains × 2,000 samples). In the top-left panel the path line lies under the snowball line. Dotted line, bottom left: $7/(7 + e^{0.1})$. Data: [`results/sampling_schemes.csv`](results/sampling_schemes.csv); code: [`scripts/plot_sampling_schemes.py`](scripts/plot_sampling_schemes.py).
++
++What the figure shows:
++
++1. **Erdős–Rényi is consistent only under vertex sampling.** Edge sampling guarantees one edge, and the other two are present independently with probability $p$, so the gap tends to $0.25$ and the triangle frequency to $p^2 = 1/4$. Path and snowball sampling guarantee two edges, and the third closes the triangle with probability $\approx p$, so the triangle frequency tends to $1/2$, four times the true $1/8$. Consistency is a property of a model and a sampling scheme together.
++2. **TV can hide the size of the bias.** Path and snowball samples always have at least two edges, while $Y_3$ puts probability $4/(7 + e^\theta)$ on fewer. As long as the sample's triangle frequency is between $P_3(3)$ and $1 - P_3(2)$, the TV distance equals exactly that mass, $1/2$ for Erdős–Rényi with $p = 1/2$, whatever the triangle frequency is. The right-hand panels show what TV misses.
++3. **Path and snowball sampling differ for small networks.** Path sampling weights each vertex by its number of 2-paths, so it measures global clustering; snowball sampling weights every eligible vertex equally, so it measures average local clustering. They agree as $N$ grows.
++4. **For the triangle ERGM, the sampling bias comes first and the model's bias takes over.** Well below the switch, which at $\theta = 0.1$ is around $N \approx 25$ ($a = \theta(N-2) \approx 2.3$), the network looks like Erdős–Rényi and the gaps are ordered vertex < edge < path ≈ snowball. Once the network is nearly complete, every scheme sees a triangle and all four gaps approach $7/(7 + e^\theta)$.
++
+
 ## Roadmap
 
 - [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
 - [x] Extend the exact computation to $N = 7$.
 - [x] Use MCMC for larger $N$ and track how the gap grows.
 - [x] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
-- [ ] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
+- [x] Other sampling schemes from Ch. 3: edge and snowball sampling instead of vertex selection.
 - [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
 - [ ] Two-page write-up (PDF).
 
