@@ -41,19 +41,61 @@ def _triple_counts(N, E, T, deg):
 
 
 @njit(cache=True)
-def _run_chain(adj, theta, burn_in, n_samples, thin, seed):
+def _scheme_probs(N, E, T, deg, tv, out):
+    """Fill out[scheme, k] with P(3-vertex sample has k edges | current graph) for the
+    vertex, edge, path and snowball schemes (rows 0-3; NaN if no sample exists).
+    Formulas as in sampling.py."""
+    t0, t1, t2, t3 = _triple_counts(N, E, T, deg)
+    c3 = N * (N - 1) * (N - 2) / 6
+    out[0, 0], out[0, 1], out[0, 2], out[0, 3] = t0 / c3, t1 / c3, t2 / c3, t3 / c3
+    W = 0
+    for v in range(N):
+        W += deg[v] * (deg[v] - 1) // 2
+    out[1:, :] = 0.0
+    if E > 0:
+        d = E * (N - 2)
+        out[1, 3] = 3 * T / d
+        out[1, 2] = (2 * W - 6 * T) / d
+        out[1, 1] = 1 - out[1, 2] - out[1, 3]
+    else:
+        out[1, :] = np.nan
+    if W > 0:
+        out[2, 3] = 3 * T / W
+        out[2, 2] = 1 - out[2, 3]
+        s, m = 0.0, 0
+        for v in range(N):
+            if deg[v] >= 2:
+                s += tv[v] / (deg[v] * (deg[v] - 1) / 2)
+                m += 1
+        out[3, 3] = s / m
+        out[3, 2] = 1 - out[3, 3]
+    else:
+        out[2:, :] = np.nan
+
+
+@njit(cache=True)
+def _run_chain(adj, theta, theta_edges, burn_in, n_samples, thin, seed):
+    """Metropolis chain for P(y) ∝ exp(θ_E E(y) + θ T(y)), started from adj (modified
+    in place). Returns triple counts (n_samples, 4), scheme probabilities
+    (n_samples, 4, 4), the acceptance rate, and the final E, T and per-vertex
+    triangle counts."""
     np.random.seed(seed)
     N = adj.shape[0]
     deg = adj.sum(axis=1).astype(np.int64)
     E = deg.sum() // 2
-    T = 0
+    tv = np.zeros(N, dtype=np.int64)
     for i in range(N):
         for j in range(i + 1, N):
             if adj[i, j]:
                 for k in range(j + 1, N):
-                    T += adj[i, k] & adj[j, k]
+                    if adj[i, k] & adj[j, k]:
+                        tv[i] += 1
+                        tv[j] += 1
+                        tv[k] += 1
+    T = tv.sum() // 3
 
     out = np.empty((n_samples, 4), dtype=np.int64)
+    schemes = np.empty((n_samples, 4, 4))
     accepted = 0
     total = burn_in + n_samples * thin
     for step in range(total):
@@ -65,18 +107,24 @@ def _run_chain(adj, theta, burn_in, n_samples, thin, seed):
         for k in range(N):
             c += adj[i, k] & adj[j, k]
         sign = 1 if adj[i, j] == 0 else -1
-        log_ratio = sign * theta * c
+        log_ratio = sign * (theta_edges + theta * c)
         if log_ratio >= 0 or np.log(np.random.random()) < log_ratio:
             adj[i, j] = adj[j, i] = 1 - adj[i, j]
             E += sign
             T += sign * c
             deg[i] += sign
             deg[j] += sign
+            tv[i] += sign * c
+            tv[j] += sign * c
+            for k in range(N):
+                if adj[i, k] & adj[j, k]:
+                    tv[k] += sign
             accepted += 1
         if step >= burn_in and (step - burn_in + 1) % thin == 0:
             s = (step - burn_in + 1) // thin - 1
             out[s, 0], out[s, 1], out[s, 2], out[s, 3] = _triple_counts(N, E, T, deg)
-    return out, accepted / total, E, T
+            _scheme_probs(N, E, T, deg, tv, schemes[s])
+    return out, schemes, accepted / total, E, T, tv
 
 
 def initial_graph(N, init):
@@ -98,13 +146,14 @@ def sample_triple_fractions(N, theta, n_samples, burn_in=10_000, thin=None,
     if thin is None:
         thin = comb(N, 2)
     adj = initial_graph(N, init)
-    counts, acc, _, _ = _run_chain(adj, float(theta), burn_in, n_samples, thin, seed)
+    counts = _run_chain(adj, float(theta), 0.0, burn_in, n_samples, thin, seed)[0]
     return counts / comb(N, 3)
 
 
-def three_vertex_probs(theta):
-    """Exact P_3(k), k = 0..3, for the 3-vertex triangle ERGM: (1, 3, 3, e^θ) / (7 + e^θ)."""
-    w = EDGE_COUNT_SIZES * np.array([1.0, 1.0, 1.0, np.exp(theta)])
+def three_vertex_probs(theta, theta_edges=0.0):
+    """Exact P_3(k), k = 0..3, for the 3-vertex ERGM P(y) ∝ exp(θ_E E + θ T):
+    weights C(3, k) e^{θ_E k} e^{θ [k = 3]}. With θ_E = 0 this is (1, 3, 3, e^θ) / (7 + e^θ)."""
+    w = EDGE_COUNT_SIZES * np.exp(theta_edges * np.arange(4)) * np.array([1.0, 1.0, 1.0, np.exp(theta)])
     return w / w.sum()
 
 
@@ -147,3 +196,40 @@ def estimate_gap(N, theta, n_samples=2_000, n_chains=4, burn_in=10_000, thin=Non
         "chain_gaps": chain_gaps,
         "chain_inits": ["empty" if c % 2 == 0 else "complete" for c in range(n_chains)],
     }
+
+
+SCHEME_NAMES = ("vertex", "edge", "path", "snowball")
+
+
+def estimate_scheme_probs(N, theta, theta_edges=0.0, n_samples=2_000, n_chains=4,
+                          burn_in=10_000, thin=None, seed=0):
+    """Estimate, for each sampling scheme, the edge-count distribution of the
+    3-vertex sample and its TV distance from Y_3, by MCMC.
+
+    Samples where a scheme cannot produce a 3-vertex sample are left out, which
+    conditions on the sample existing. Chains alternate between starting from the
+    empty and the complete graph.
+
+    Returns {scheme: {"p_hat", "gap", "se", "chain_gaps"}}.
+    """
+    if thin is None:
+        thin = comb(N, 2)
+    p3 = three_vertex_probs(theta, theta_edges)
+    per_chain = []
+    for c in range(n_chains):
+        adj = initial_graph(N, "empty" if c % 2 == 0 else "complete")
+        _, schemes, _, _, _, _ = _run_chain(adj, float(theta), float(theta_edges),
+                                            burn_in, n_samples, thin, seed + c)
+        per_chain.append(np.nanmean(schemes, axis=0))
+    per_chain = np.array(per_chain)  # (chains, scheme, k)
+    result = {}
+    for s, name in enumerate(SCHEME_NAMES):
+        chain_gaps = np.array([tv_from_classes(p, p3) for p in per_chain[:, s]])
+        p_hat = per_chain[:, s].mean(axis=0)
+        result[name] = {
+            "p_hat": p_hat,
+            "gap": tv_from_classes(p_hat, p3),
+            "se": chain_gaps.std(ddof=1) / np.sqrt(n_chains),
+            "chain_gaps": chain_gaps,
+        }
+    return result
