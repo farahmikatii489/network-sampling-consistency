@@ -41,7 +41,7 @@ Because the model is exchangeable, the distribution of a 3-vertex sample depends
 Checks (in [`tests/test_mcmc.py`](tests/test_mcmc.py)):
 
 - the triple counts match brute force, and the running edge and triangle counts stay exact;
-- for $N = 5, 6, 7$ the MCMC gap matches the exact value to within $0.002$;
+- for $N = 5, 6, 7$ the MCMC gap matches the exact value to within $0.02$, the tolerance used in the tests;
 - at $\theta = 0$ (Erdős–Rényi with $p = 1/2$) the estimated gap is $\approx 0$;
 - every estimate uses four chains, two started from the empty graph and two from the complete graph. In every run so far they agree.
 
@@ -109,7 +109,7 @@ What I found:
 
 ## Growing the network: preferential attachment
 
-Everything above goes from a large network down to a sample. Chapter 4 of Crane goes the other way and builds $Y_N$ by growing $Y_n$. The main example is preferential attachment: each new vertex joins $m$ distinct existing vertices, chosen with probability proportional to $\deg(v) + \delta$, where $\delta > -m$. (My course notes write the offset as $\delta/m$. That is the offset per edge if each vertex is built from $m$ single-edge vertices [5, Section 8.2], and it adds up to $\delta$ per vertex.) The notes left two questions about it: what does $\delta$ mean, and why do power laws show up?
+Everything above goes from a large network down to a sample. Chapter 4 of Crane goes the other way and builds $Y_N$ by growing $Y_n$. The main example is preferential attachment: each new vertex joins $m$ distinct existing vertices, chosen with probability proportional to $\deg(v) + \delta$, where $\delta > -m$. (My course notes use a different convention: they pick $m$ whole vertices with weight $\deg(v) + \delta/m$. That is the same model with $\delta$ replaced by $\delta/m$, so its exponent would be $3 + \delta/m^2$. I put the full $\delta$ on each vertex to match van der Hofstad, where $\delta/m$ is the offset of each of the $m$ single-edge vertices that are merged into one [5, Section 8.2].) The notes left two questions about it: what does $\delta$ mean, and why do power laws show up?
 
 I start from a complete graph on $m + 1$ vertices and grow it to $n = 10^6$ ([`src/netconsist/attachment.py`](src/netconsist/attachment.py)). For large $n$, the fraction of vertices with degree $k \ge m$ should approach
 
@@ -119,9 +119,11 @@ which decays like $k^{-(3+\delta/m)}$. Van der Hofstad [5, Theorem 8.3] proves t
 
 ![Preferential attachment](figures/preferential_attachment.png)
 
-**Figure 5.** Preferential attachment with $m = 2$. (a) Degree distribution for three values of $\delta$, simulated (markers, averaged over bins of increasing width) and $p_k$ (lines). (b) Tail exponent fitted to degrees $\ge 40$ with the estimator of Clauset, Shalizi and Newman [6], with error bars of $\pm 2$ standard errors. Made with [`scripts/plot_attachment.py`](scripts/plot_attachment.py).
+**Figure 5.** Preferential attachment with $m = 2$. (a) Degree distribution for three values of $\delta$, simulated (markers, averaged over bins of increasing width) and $p_k$ (lines). At $\delta = -1.8$ the first marker averages degrees 2 and 3 (about $0.85$ and $0.07$ of the vertices), so it sits off the line, and the two highest-degree markers, including the biggest hub, fall below the bottom of the plot. (b) Tail exponent fitted to degrees $\ge 40$ with the estimator of Clauset, Shalizi and Newman [6], with error bars of $\pm 2$ standard errors. Made with [`scripts/plot_attachment.py`](scripts/plot_attachment.py).
 
-For $\delta \le 0$ the fitted exponent is within $0.05$ of $3 + \delta/m$. For larger $\delta$ it comes out too low, for example $4.23$ instead of $4.5$ at $\delta/m = 1.5$. The simulation isn't the problem: applying the same estimator to the exact $p_k$ gives the same low values (dotted line). $p_k$ only behaves like a power law once $k$ is much larger than $m + \delta$, and $40$ isn't large enough there.
+For $\delta \le 0$ the fitted exponent is within $0.05$ of $3 + \delta/m$ for the seed plotted here, and within $0.1$ across 16 seeds. At $\delta = -1.8$ it is low on average, because $p_k$ is the limit as $n \to \infty$ and the network is still too small. The average fit rises from $1.89$ at $n = 10^4$ to $2.07$ at $n = 10^6$ and $2.10$ at $n = 10^7$, towards the $2.12$ that the same estimator gives on the exact $p_k$.
+
+For $\delta > 0$ the fit is also too low, for example $4.23$ instead of $4.5$ at $\delta/m = 1.5$, but here the simulation isn't the problem: applying the same estimator to the exact $p_k$ gives the same low values (dotted line). $p_k$ only behaves like a power law once $k$ is much larger than $m + \delta$, and $40$ isn't large enough there.
 
 As for what $\delta$ means, a new vertex starts with weight $m + \delta$, so $\delta$ sets how much of a chance it gets before anyone has linked to it.
 
@@ -141,7 +143,6 @@ So the power law comes from vertices gaining edges in proportion to the edges th
 - [x] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [x] Other sampling schemes from Ch. 3: edge, path and snowball sampling instead of vertex selection.
 - [x] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
-- [ ] Two-page write-up (PDF).
 
 ## Running it
 
@@ -157,7 +158,7 @@ python scripts/plot_attachment.py  # about 30 seconds
 
 ## Acknowledgements
 
-I used Claude (Anthropic) as an assistant on this project. It wrote much of the code and helped me work through the derivations and draft this README. The handwritten notes are my own write-ups.
+I used Claude as an assistant on this project for writing code, working through deriviations and drafting this README. The handwritten notes are my own write-ups.
 
 ## References
 
