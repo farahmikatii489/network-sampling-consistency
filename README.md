@@ -115,7 +115,7 @@ I start from a complete graph on $m + 1$ vertices and grow it to $n = 10^6$ ([`s
 
 $$p_k = \Big(2 + \frac{\delta}{m}\Big)\frac{\Gamma(k+\delta)\,\Gamma(m+2+\delta+\delta/m)}{\Gamma(m+\delta)\,\Gamma(k+3+\delta+\delta/m)},$$
 
-which decays like $k^{-(3+\delta/m)}$. Van der Hofstad [5, Theorem 8.3] proves this for a version of the model that allows self-loops and repeated edges. Mine doesn't allow either, so I check the formula against the simulation.
+which decays like $k^{-(3+\delta/m)}$. Van der Hofstad [5, Theorem 8.3] proves this for a version of the model that allows self-loops and repeated edges. Mine doesn't allow either, so I check the formula against the simulation. Derivation: [`docs/project-notes/2026-12-29_preferential_attachment_notes.pdf`](docs/project-notes/2026-12-29_preferential_attachment_notes.pdf).
 
 ![Preferential attachment](figures/preferential_attachment.png)
 
@@ -158,7 +158,7 @@ python scripts/plot_attachment.py  # about 30 seconds
 
 ## Acknowledgements
 
-I used Claude as an assistant on this project for writing code, working through deriviations and drafting this README. The handwritten notes are my own write-ups.
+I used Claude as an assistant on this project for writing code, working through derivations and drafting this README. The handwritten notes are my own write-ups.
 
 ## References
 
