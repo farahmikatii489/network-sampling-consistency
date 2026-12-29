@@ -1,6 +1,6 @@
 # When does a network model survive sampling?
 
-This project grew out of my 2025 reading course (MAT495, University of Toronto), where I worked through chapters 1–4 of Harry Crane's *Probabilistic Foundations of Statistical Network Analysis* [1]. My notes from the course are in [`docs/reading-course-2025/`](docs/reading-course-2025/). The project picks up an example I left unfinished on page 4 of those notes.
+This project grew out of my 2025 reading course (MAT495, University of Toronto), where I worked through chapters 1–4 of Harry Crane's *Probabilistic Foundations of Statistical Network Analysis* [1]. My notes from the course are in [`docs/reading-course-2025/`](docs/reading-course-2025/). The project picks up an example I left unfinished on pages 4 and 5 of those notes.
 
 ## The question
 
@@ -41,7 +41,7 @@ Because the model is exchangeable, the distribution of a 3-vertex sample depends
 Checks (in [`tests/test_mcmc.py`](tests/test_mcmc.py)):
 
 - the triple counts match brute force, and the running edge and triangle counts stay exact;
-- for $N = 5, 6, 7$ the MCMC gap matches the exact value to within $0.002$;
+- for $N = 5, 6, 7$ the MCMC gap matches the exact value to within $0.02$, the tolerance used in the tests;
 - at $\theta = 0$ (Erdős–Rényi with $p = 1/2$) the estimated gap is $\approx 0$;
 - every estimate uses four chains, two started from the empty graph and two from the complete graph. In every run so far they agree.
 
@@ -107,6 +107,34 @@ What I found:
 - Path and snowball sampling aren't the same for small networks. Path sampling gives more weight to high-degree vertices (global clustering), while snowball sampling weights vertices equally (average local clustering). They converge as $N$ grows.
 - For the triangle ERGM, the scheme matters while the network still looks like Erdős–Rényi, below the switch at $N \approx 25$ for $\theta = 0.1$. Once the network is nearly complete, every scheme sees a triangle and all four gaps approach $7/(7 + e^\theta)$.
 
+## Growing the network: preferential attachment
+
+Everything above goes from a large network down to a sample. Chapter 4 of Crane goes the other way and builds $Y_N$ by growing $Y_n$. The main example is preferential attachment: each new vertex joins $m$ distinct existing vertices, chosen with probability proportional to $\deg(v) + \delta$, where $\delta > -m$. (My course notes use a different convention: they pick $m$ whole vertices with weight $\deg(v) + \delta/m$. That is the same model with $\delta$ replaced by $\delta/m$, so its exponent would be $3 + \delta/m^2$. I put the full $\delta$ on each vertex to match van der Hofstad, where $\delta/m$ is the offset of each of the $m$ single-edge vertices that are merged into one [5, Section 8.2].) The notes left two questions about it: what does $\delta$ mean, and why do power laws show up?
+
+I start from a complete graph on $m + 1$ vertices and grow it to $n = 10^6$ ([`src/netconsist/attachment.py`](src/netconsist/attachment.py)). For large $n$, the fraction of vertices with degree $k \ge m$ should approach
+
+$$p_k = \Big(2 + \frac{\delta}{m}\Big)\frac{\Gamma(k+\delta)\,\Gamma(m+2+\delta+\delta/m)}{\Gamma(m+\delta)\,\Gamma(k+3+\delta+\delta/m)},$$
+
+which decays like $k^{-(3+\delta/m)}$. Van der Hofstad [5, Theorem 8.3] proves this for a version of the model that allows self-loops and repeated edges. Mine doesn't allow either, so I check the formula against the simulation. Derivation: [`docs/project-notes/2026-12-29_preferential_attachment_notes.pdf`](docs/project-notes/2026-12-29_preferential_attachment_notes.pdf).
+
+![Preferential attachment](figures/preferential_attachment.png)
+
+**Figure 5.** Preferential attachment with $m = 2$. (a) Degree distribution for three values of $\delta$, simulated (markers, averaged over bins of increasing width) and $p_k$ (lines). At $\delta = -1.8$ the first marker averages degrees 2 and 3 (about $0.85$ and $0.07$ of the vertices), so it sits off the line, and the two highest-degree markers, including the biggest hub, fall below the bottom of the plot. (b) Tail exponent fitted to degrees $\ge 40$ with the estimator of Clauset, Shalizi and Newman [6], with error bars of $\pm 2$ standard errors. Made with [`scripts/plot_attachment.py`](scripts/plot_attachment.py).
+
+For $\delta \le 0$ the fitted exponent is within $0.05$ of $3 + \delta/m$ for the seed plotted here, and within $0.1$ across 16 seeds. At $\delta = -1.8$ it is low on average, because $p_k$ is the limit as $n \to \infty$ and the network is still too small. The average fit rises from $1.89$ at $n = 10^4$ to $2.07$ at $n = 10^6$ and $2.10$ at $n = 10^7$, towards the $2.12$ that the same estimator gives on the exact $p_k$.
+
+For $\delta > 0$ the fit is also too low, for example $4.23$ instead of $4.5$ at $\delta/m = 1.5$, but here the simulation isn't the problem: applying the same estimator to the exact $p_k$ gives the same low values (dotted line). $p_k$ only behaves like a power law once $k$ is much larger than $m + \delta$, and $40$ isn't large enough there.
+
+As for what $\delta$ means, a new vertex starts with weight $m + \delta$, so $\delta$ sets how much of a chance it gets before anyone has linked to it.
+
+- As $\delta \to -m$ that weight goes to $0$, and vertices nobody has linked to are almost never chosen. The exponent goes to $2$. At $\delta = -1.8$, about 85% of vertices still have only their original 2 edges, and the biggest hub is joined to 13–19% of the network, depending on the random seed.
+- At $\delta = 0$ this is the Barabási–Albert model with exponent $3$. Half the vertices keep degree 2, and the biggest hub reaches only 0.2–0.4% of the network.
+- As $\delta \to \infty$ the degrees stop mattering and every vertex is equally likely to be chosen, so the power law disappears.
+
+This is in line with how the largest degree grows in van der Hofstad's version, $n^{1/(2+\delta/m)}$ [5, Theorem 8.14]. It is $\sqrt{n}$ at $\delta = 0$ and gets close to $n$ as $\delta \to -m$.
+
+So the power law comes from vertices gaining edges in proportion to the edges they already have, and $\delta$ controls how strong that effect is.
+
 ## Roadmap
 
 - [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
@@ -114,8 +142,7 @@ What I found:
 - [x] Use MCMC for larger $N$ and track how the gap grows.
 - [x] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
 - [x] Other sampling schemes from Ch. 3: edge, path and snowball sampling instead of vertex selection.
-- [ ] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
-- [ ] Two-page write-up (PDF).
+- [x] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
 
 ## Running it
 
@@ -125,7 +152,13 @@ pytest
 python scripts/plot_gap.py
 python scripts/plot_gap_vs_N.py   # about 15 seconds; writes results/gap_vs_N.csv
 python scripts/plot_meanfield.py  # reads results/gap_vs_N.csv
+python scripts/plot_sampling_schemes.py
+python scripts/plot_attachment.py  # about 30 seconds
 ```
+
+## Acknowledgements
+
+I used Claude as an assistant on this project for writing code, working through derivations and drafting this README. The handwritten notes are my own write-ups.
 
 ## References
 
@@ -136,3 +169,7 @@ python scripts/plot_meanfield.py  # reads results/gap_vs_N.csv
 [3] P. W. Holland and S. Leinhardt. An exponential family of probability distributions for directed graphs. *Journal of the American Statistical Association*, 76(373):33–50, 1981.
 
 [4] S. Chatterjee and P. Diaconis. Estimating and understanding exponential random graph models. *Annals of Statistics*, 41(5):2428–2461, 2013. [doi:10.1214/13-AOS1155](https://doi.org/10.1214/13-AOS1155)
+
+[5] R. van der Hofstad. *Random Graphs and Complex Networks, Volume 1*. Cambridge University Press, 2017. Chapter 8.
+
+[6] A. Clauset, C. R. Shalizi and M. E. J. Newman. Power-law distributions in empirical data. *SIAM Review*, 51(4):661–703, 2009. [doi:10.1137/070710111](https://doi.org/10.1137/070710111)
