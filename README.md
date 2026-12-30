@@ -1,10 +1,28 @@
 # When does a network model survive sampling?
 
+## Abstract
+
+**Question.** Under the same parameters, does a part of a network follow the same model as the full network?
+
+**Method.** I compare the distribution of a small sample from a large network with the distribution the model gives for a network the size of the sample. I use exact enumeration for networks of up to 7 vertices, MCMC for up to 60, and a mean-field approximation to explain the results.
+
+**Main findings.**
+
+- A model that rewards triangles (an ERGM) is not consistent under sampling [2]. In this project I measure how large the gap is. For any positive triangle parameter $\theta$, it approaches $7/(7 + e^\theta)$ as the network grows.
+- A mean-field approximation explains the shape of the gap. It depends mainly on $\theta(N - 2)$, and the prediction is within $0.01$ of the computed values for $N \ge 15$.
+- Sampling methods matter as much as the model. In an Erdős–Rényi network with $p = 1/2$, following paths makes triangles look about four times as common as they are.
+
+**Scope.** I compare distributions at fixed parameter values. I don't estimate parameters from sampled data.
+
+**More detail.** [Full analysis](#the-question) · [My contributions and use of AI](#contributions-and-use-of-ai) · [Handwritten derivations](docs/project-notes/)
+
+## Background
+
 This project grew out of my 2025 reading course (MAT495, University of Toronto), where I worked through chapters 1–4 of Harry Crane's *Probabilistic Foundations of Statistical Network Analysis* [1]. My notes from the course are in [`docs/reading-course-2025/`](docs/reading-course-2025/). The project picks up an example I left unfinished on pages 4 and 5 of those notes.
 
 ## The question
 
-We usually observe a network on $n$ nodes that is part of a larger population network on $N$ nodes. Suppose a model is fitted to the observed part. Does it describe the same thing it would describe on the full network?
+We usually observe a network on $n$ vertices that is part of a larger population network on $N$ vertices. If the full network follows a model with given parameters, does the observed part follow the same model with the same parameters?
 
 Following Crane [1, Ch. 3], a family of distributions ($Y_n$) is **consistent under selection** if the induced subgraph on the first $n$ vertices of $Y_N$ has the same distribution as $Y_n$:
 
@@ -12,7 +30,7 @@ $$S_{n,N}\,Y_N \overset{d}{=} Y_n \quad \text{for all } n \le N.$$
 
 If this fails, a parameter fitted to a sample means something different from the same parameter on the population.
 
-## What's here so far
+## Small networks: exact enumeration
 
 For small $N$, I compute both sides **exactly**. I list every graph on $N$ vertices (up to $N = 7$ for undirected models, $2^{21}$ graphs, and $N = 5$ for directed ones, $2^{20}$ graphs), get the distribution of the induced subgraph, and measure the total variation distance from the $n$-vertex model.
 
@@ -23,11 +41,11 @@ For small $N$, I compute both sides **exactly**. I list every graph on $N$ verti
 | $p_1$ model (directed; reciprocity $\rho$, sender $\alpha_i$, receiver $\beta_j$) [3] | Yes (tested exactly, $N = 5 \to n = 2, 3, 4$; gap $< 10^{-14}$) |
 | $p_1$ plus $\tau \cdot$ (number of transitive triads $i \to j \to k,\ i \to k$) | **No** (gap $\approx 0.49$ at $\tau = 0.5$ with $\rho = \theta = \alpha_i = \beta_j = 0$, $N = 4 \to n = 3$; it depends on the other parameters, from $0.04$ to $0.67$ over 12 random draws) |
 | ERGM with triangle term, $P(y) \propto \exp(\theta \, T(y))$, $T(y)$ = number of triangles | **No** for every $\theta \neq 0$ (proof below) |
-| Preferential attachment, vertices in order of arrival | Yes, but not under random vertex sampling ([see below](#back-to-the-question)) |
+| Preferential attachment, vertices in order of arrival | Yes, but not under random vertex sampling ([see below](#answering-the-question)) |
 
 ![Consistency gap of the triangle ERGM](figures/triangle_ergm_gap.png)
 
-**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6, 7$ and $\theta \in [-3, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$. Dotted lines: the mean-field prediction for $\theta \ge 0$ (see below). Circles mark the exact peaks, crosses the mean-field peaks.
+**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6, 7$ and $\theta \in [-3, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices. The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$. Dotted lines: the mean-field prediction for $\theta \ge 0$ (see below). Circles mark the exact peaks, crosses the mean-field peaks. Code: [`scripts/plot_gap.py`](scripts/plot_gap.py).
 
 **Why every $\theta \neq 0$ fails.** Compare two outcomes for the first three vertices when $N \ge 4$: no edges, and only the edge $(1, 2)$. Under $Y_3$ they are equally likely, since neither has a triangle. Under $S_{3,N}Y_N$, adding the edge $(1, 2)$ to a graph multiplies its weight by $e^{\theta c_{12}}$, where $c_{12}$ is the number of common neighbours of vertices 1 and 2, so the ratio of the two probabilities is
 
@@ -39,7 +57,7 @@ For $\theta > 0$ the gap grows with $N$ and peaks at a moderate $\theta$. At lar
 
 For $\theta < 0$ triangles are penalised. The gap still grows with $N$ but is much smaller, and it levels off instead of peaking: as $\theta \to -\infty$ both models become uniform over triangle-free graphs, and the gap tends to $0.063$, $0.104$, $0.134$, $0.157$ for $N = 4, 5, 6, 7$. I only have exact values here. The MCMC and mean-field results below are for $\theta \ge 0$.
 
-For example, with $\theta = 1$, the 3-node model gives the triangle probability $e/(7 + e) \approx 0.280$. That matches the hand calculation in my notes. But if you take 3 nodes from the 4-node model with the same $\theta$, the probability is $\approx 0.478$.
+For example, with $\theta = 1$, the 3-vertex model gives the triangle probability $e/(7 + e) \approx 0.280$. That matches the hand calculation in my notes. But if you take 3 vertices from the 4-vertex model with the same $\theta$, the probability is $\approx 0.478$.
 
 ## Larger networks: MCMC
 
@@ -72,9 +90,9 @@ Given every other edge, edge $(i, j)$ is present with probability $\sigma(\theta
 
 $$p = \sigma\big(a\,p^2\big), \qquad a = \theta\,(N - 2).$$
 
-For every $a \ge 0$ this has exactly one solution $p^{\ast}(a)$. It rises from $\tfrac12$ at $a = 0$, with $1 - p^{\ast}(a) \approx e^{-a}$ for large $a$. Treating the three sampled edges as independent gives $P_N(k) \approx \text{Binomial}(3, p^*)$, and once the switch is under way
+For every $a \ge 0$ this has exactly one solution $p^{\ast}(a)$. It rises from $\tfrac12$ at $a = 0$, with $1 - p^{\ast}(a) \approx e^{-a}$ for large $a$. Treating the three sampled edges as independent gives $P_N(k) \approx \text{Binomial}(3, p^{\ast})$, and once the switch is under way
 
-$$\text{gap} \approx (p^*)^3 - \frac{e^\theta}{7 + e^\theta}.$$
+$$\text{gap} \approx (p^{\ast})^3 - \frac{e^\theta}{7 + e^\theta}.$$
 
 Code: [`src/netconsist/meanfield.py`](src/netconsist/meanfield.py); checks: [`tests/test_meanfield.py`](tests/test_meanfield.py). Derivation: [`docs/project-notes/2026-12-25_meanfield_gap_shape.pdf`](docs/project-notes/2026-12-25_meanfield_gap_shape.pdf).
 
@@ -83,9 +101,9 @@ What this explains:
 1. **One combination of $\theta$ and $N$.** In the approximation the density depends only on $a = \theta(N-2)$, so the probability that a sample is a triangle is one curve for every $\theta$ and $N$. The real values follow it closely but not exactly (Figure 3a): at $a = 2$ they run from $0.478$ at $N = 4$ down to about $0.442$ at $N = 22$, against a predicted $0.441$.
 2. **A smooth switch, not a jump.** Because the solution is unique, the density rises smoothly with $a$. This is consistent with chains started from the empty and the complete graph always agreeing. $P_N(3)$ passes $\tfrac12$ at $a \approx 2.1$, and the gap reaches half its limit at $a$ between $2.3$ and $2.5$, so the switch happens at $\theta \sim 1/N$.
 3. **The size of the gap.** Over all 56 exact and MCMC points the mean-field gap is off by $0.0075$ on average, and by at most $0.01$ for $N \ge 15$ (Figure 3b). It is worst at $N = 4$ (error up to $0.07$), where $c_{ij}$ has only two terms.
-4. **Where the peak is.** At fixed $N$, $(p^*)^3$ rises at rate $\approx 3(N-2)e^{-\theta(N-2)}$ and $e^\theta/(7+e^\theta)$ at rate $7e^\theta/(7+e^\theta)^2$. Setting them equal gives
+4. **Where the peak is.** At fixed $N$, $(p^{\ast})^3$ rises at rate $\approx 3(N-2)e^{-\theta(N-2)}$ and $e^\theta/(7+e^\theta)$ at rate $7e^\theta/(7+e^\theta)^2$. Setting them equal gives
    $$\theta_{\text{peak}}\,(N - 2) \approx \ln(N - 2) + \ln\tfrac{192}{7},$$
-   so the peak sits at $\theta \sim \log N / N$, later than the switch. Its height tends to $7/8$ as $N \to \infty$.
+   so the peak sits at $\theta \sim \ln N / N$, later than the switch. Its height tends to $7/8$ as $N \to \infty$.
 
 | $N$ | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|
@@ -94,7 +112,7 @@ What this explains:
 
 ![Mean-field collapse and fit](figures/meanfield_collapse.png)
 
-**Figure 3.** (a) Probability that the 3-vertex sample is a triangle, $P_N(3)$, against $a = \theta(N-2)$, for the four values of $\theta$ in Figure 2. Filled markers: exact ($N \le 7$); open markers: MCMC. Black line: the mean-field prediction $(p^*(a))^3$. (b) The gap against $N$ (markers, as in Figure 2) with the mean-field prediction for each $\theta$ (lines). The kinks in the lines are real: TV is a sum of absolute values, so its slope changes when one of the differences $P_N(k) - P_3(k)$ changes sign. Code: [`scripts/plot_meanfield.py`](scripts/plot_meanfield.py).
+**Figure 3.** (a) Probability that the 3-vertex sample is a triangle, $P_N(3)$, against $a = \theta(N-2)$, for the four values of $\theta$ in Figure 2. Filled markers: exact ($N \le 7$); open markers: MCMC. Black line: the mean-field prediction $(p^{\ast}(a))^3$. (b) The gap against $N$ (markers, as in Figure 2) with the mean-field prediction for each $\theta$ (lines). The kinks in the lines are real: TV is a sum of absolute values, so its slope changes when one of the differences $P_N(k) - P_3(k)$ changes sign. Code: [`scripts/plot_meanfield.py`](scripts/plot_meanfield.py).
 
 The approximation ignores correlations between edges, which is why it improves as $N$ grows and $c_{ij}$ concentrates around its mean. For dense graphs in the limit of large $N$, Chatterjee and Diaconis [4] make this rigorous: with a nonnegative triangle parameter the model is close to an Erdős–Rényi graph whose density solves a variational problem of the same form.
 
@@ -137,7 +155,7 @@ which decays like $k^{-(3+\delta/m)}$. Van der Hofstad [5, Theorem 8.3] proves t
 
 ![Preferential attachment](figures/preferential_attachment.png)
 
-**Figure 5.** Preferential attachment with $m = 2$. (a) Degree distribution for three values of $\delta$, simulated (markers, averaged over bins of increasing width) and $p_k$ (lines). At $\delta = -1.8$ the first marker averages degrees 2 and 3 (about $0.85$ and $0.07$ of the vertices), so it sits off the line, and the two highest-degree markers, including the biggest hub, fall below the bottom of the plot. (b) Tail exponent fitted to degrees $\ge 40$ with the estimator of Clauset, Shalizi and Newman [6], with error bars of $\pm 2$ standard errors. Made with [`scripts/plot_attachment.py`](scripts/plot_attachment.py).
+**Figure 5.** Preferential attachment with $m = 2$. (a) Degree distribution for three values of $\delta$, simulated (markers, averaged over bins of increasing width) and $p_k$ (lines). At $\delta = -1.8$ the first marker averages degrees 2 and 3 (about $0.85$ and $0.07$ of the vertices), so it sits off the line, and the two highest-degree markers, including the biggest hub, fall below the bottom of the plot. (b) Tail exponent fitted to degrees $\ge 40$ with the estimator of Clauset, Shalizi and Newman [6], with error bars of $\pm 2$ standard errors. Data: [`results/attachment.csv`](results/attachment.csv); code: [`scripts/plot_attachment.py`](scripts/plot_attachment.py).
 
 For $\delta \le 0$ the fitted exponent is within $0.05$ of $3 + \delta/m$ for the seed plotted here, and within $0.1$ across 16 seeds. At $\delta = -1.8$ it is low on average, because $p_k$ is the limit as $n \to \infty$ and the network is still too small. The average fit rises from $1.89$ at $n = 10^4$ to $2.07$ at $n = 10^6$ and $2.10$ at $n = 10^7$, towards the $2.12$ that the same estimator gives on the exact $p_k$. These numbers, and the hub sizes below, are in [`results/attachment_seeds.csv`](results/attachment_seeds.csv), made with [`scripts/attachment_seeds.py`](scripts/attachment_seeds.py).
 
@@ -153,7 +171,7 @@ This is in line with how the largest degree grows in van der Hofstad's version, 
 
 So the power law comes from vertices gaining edges in proportion to the edges they already have, and $\delta$ controls how strong that effect is.
 
-### Back to the question
+### Answering the question
 
 Does preferential attachment survive sampling? It depends on how the sample is taken.
 
@@ -168,16 +186,7 @@ Does preferential attachment survive sampling? It depends on how the sample is t
 
 It tends to $1$. $Y_N$ has fewer than $mN$ edges among $\binom{N}{2}$ pairs, so the chance that 3 random vertices have any edge between them is at most $3mN/\binom{N}{2} \to 0$, while $Y_3$ always has at least two edges (it is a path for $m = 1$ and a triangle for $m = 2$).
 
-So the answer to the title is about the model and the sample together. The triangle ERGM fails even for a fixed set of vertices, Erdős–Rényi survives vertex sampling but not sampling through its edges, and preferential attachment survives only if you know who came first.
-
-## Roadmap
-
-- [x] $p_1$ model (directed, with reciprocity $\rho$ and attractiveness $\alpha_i, \beta_j$). Check numerically the consistency I proved in Exercise 3.1. Derivation: [`docs/project-notes/2026-12-18_p1_consistency.pdf`](docs/project-notes/2026-12-18_p1_consistency.pdf).
-- [x] Extend the exact computation to $N = 7$.
-- [x] Use MCMC for larger $N$ and track how the gap grows.
-- [x] Explain the shape of the gap curve (where it peaks, and how that depends on $N$).
-- [x] Other sampling schemes from Ch. 3: edge, path and snowball sampling instead of vertex selection.
-- [x] Ch. 4 extension: simulate preferential attachment and check that the degree exponent is $3 + \delta/m$. Answer the question in my notes about what $\delta$ means as $\delta \to -m$.
+The answer to the title is about both the model and the sample together. The triangle ERGM fails even for a fixed set of vertices, Erdős–Rényi survives vertex sampling but not sampling through its edges, and preferential attachment survives only if you know who came first.
 
 ## Running it
 
@@ -192,9 +201,11 @@ python scripts/plot_attachment.py  # writes results/attachment.csv
 python scripts/attachment_seeds.py  # writes results/attachment_seeds.csv
 ```
 
-## Acknowledgements
+## Contributions and use of AI
 
-I used Claude as an assistant on this project for writing code, working through derivations and drafting this README. The handwritten notes are my own write-ups.
+**My work.** The project stems from my Winter 2025 reading course at the University of Toronto with the Department of Mathematics. The starting example, the plan to compare the 3- and 4-node models, and the questions about preferential attachment are all in my [course notes](docs/reading-course-2025/), written before I used AI on this project. I set the project's scope, worked through the derivations and wrote them up by hand in [`docs/project-notes/`](docs/project-notes/), and ran, tested and revised the code. 
+
+**Use of AI.**  I used Claude as an assistant in this project. It was used to write code and tests, suggested some of the extensions, including the mean-field approach and helped me draft this README.
 
 ## References
 
