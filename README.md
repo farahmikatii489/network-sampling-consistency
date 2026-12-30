@@ -6,7 +6,7 @@
 
 **Method.** I compare the distribution of a small sample from a large network with the distribution the model gives for a network the size of the sample. I use exact enumeration for networks of up to 7 vertices, MCMC for up to 60, and a mean-field approximation to explain the results.
 
-**Main findings.**
+**Main Findings.**
 
 - A model that rewards triangles (an ERGM) is not consistent under sampling [2]. In this project I measure how large the gap is. For any positive triangle parameter $\theta$, it approaches $7/(7 + e^\theta)$ as the network grows.
 - A mean-field approximation explains the shape of the gap. It depends mainly on $\theta(N - 2)$, and the prediction is within $0.01$ of the computed values for $N \ge 15$.
@@ -14,13 +14,13 @@
 
 **Scope.** I compare distributions at fixed parameter values. I don't estimate parameters from sampled data.
 
-**More detail.** [Full analysis](#the-question) · [My contributions and use of AI](#contributions-and-use-of-ai) · [Handwritten derivations](docs/project-notes/)
+**More details.** [Full analysis](#the-question) · [My contributions and use of AI](#contributions-and-use-of-ai) · [Handwritten derivations](docs/project-notes/)
 
 ## Background
 
 This project grew out of my 2025 reading course (MAT495, University of Toronto), where I worked through chapters 1–4 of Harry Crane's *Probabilistic Foundations of Statistical Network Analysis* [1]. My notes from the course are in [`docs/reading-course-2025/`](docs/reading-course-2025/). The project picks up an example I left unfinished on pages 4 and 5 of those notes.
 
-## The question
+## The Question
 
 We usually observe a network on $n$ vertices that is part of a larger population network on $N$ vertices. If the full network follows a model with given parameters, does the observed part follow the same model with the same parameters?
 
@@ -30,7 +30,7 @@ $$S_{n,N}\,Y_N \overset{d}{=} Y_n \quad \text{for all } n \le N.$$
 
 If this fails, a parameter fitted to a sample means something different from the same parameter on the population.
 
-## Small networks: exact enumeration
+## Small Networks: Exact Enumeration
 
 For small $N$, I compute both sides **exactly**. I list every graph on $N$ vertices (up to $N = 7$ for undirected models, $2^{21}$ graphs, and $N = 5$ for directed ones, $2^{20}$ graphs), get the distribution of the induced subgraph, and measure the total variation distance from the $n$-vertex model.
 
@@ -59,7 +59,7 @@ For $\theta < 0$ triangles are penalised. The gap still grows with $N$ but is mu
 
 For example, with $\theta = 1$, the 3-vertex model gives the triangle probability $e/(7 + e) \approx 0.280$. That matches the hand calculation in my notes. But if you take 3 vertices from the 4-vertex model with the same $\theta$, the probability is $\approx 0.478$.
 
-## Larger networks: MCMC
+## Larger Networks: MCMC
 
 Enumeration stops at $N = 7$. For larger $N$, [`src/netconsist/mcmc.py`](src/netconsist/mcmc.py) samples from the triangle ERGM with a Metropolis chain. Each step proposes flipping one vertex pair $(i, j)$. The flip changes the triangle count by $\pm c_{ij}$, the number of common neighbours of $i$ and $j$, so it is accepted with probability $\min(1, e^{\pm\theta c_{ij}})$ and the normalising constant is never needed.
 
@@ -84,7 +84,7 @@ $$P(Y_N = K_N) \ge \Big(1 + e^{-\theta (N-2)/3}\Big)^{-\binom{N}{2}} \to 1,$$
 
 because $\binom{N}{2} e^{-\theta(N-2)/3} \to 0$. When $Y_N = K_N$ every 3-vertex sample is a triangle, so $P_N(3) \to 1$ and the gap tends to $1 - P_3(3) = 7/(7 + e^\theta)$. The bound is loose: the mean-field section shows that the switch happens much earlier.
 
-## Why the curve has this shape: mean-field
+## Why the Curve Has This Shape: Mean-Field
 
 Given every other edge, edge $(i, j)$ is present with probability $\sigma(\theta c_{ij})$, where $\sigma$ is the logistic function. Replacing $c_{ij}$ by its mean $(N-2)p^2$, as if the other edges were independent with density $p$, gives
 
@@ -116,7 +116,7 @@ What this explains:
 
 The approximation ignores correlations between edges, which is why it improves as $N$ grows and $c_{ij}$ concentrates around its mean. For dense graphs in the limit of large $N$, Chatterjee and Diaconis [4] make this rigorous: with a nonnegative triangle parameter the model is close to an Erdős–Rényi graph whose density solves a variational problem of the same form.
 
-## Other sampling schemes
+## Other Sampling Schemes
 
 So far the sample has been a fixed set of vertices, chosen without looking at the network. Real samples are often reached through the network instead: you start from an edge or a person and follow links. Crane [1, Ch. 3] treats this as a sampling scheme that can depend on $Y_N$. I compare four schemes, each observing the induced subgraph on 3 vertices ([`src/netconsist/sampling.py`](src/netconsist/sampling.py)):
 
@@ -143,7 +143,7 @@ What I found:
 - Path and snowball sampling aren't the same for small networks. Path sampling gives more weight to high-degree vertices (global clustering), while snowball sampling weights vertices equally (average local clustering). They converge as $N$ grows.
 - For the triangle ERGM, the scheme matters while the network still looks like Erdős–Rényi, below the switch at $N \approx 25$ for $\theta = 0.1$. Once the network is nearly complete, every scheme sees a triangle and all four gaps from $Y_3$ approach $7/(7 + e^\theta)$.
 
-## Growing the network: preferential attachment
+## Growing the Network: Preferential Attachment
 
 Everything above goes from a large network down to a sample. Chapter 4 of Crane goes the other way and builds $Y_N$ by growing $Y_n$. The main example is preferential attachment: each new vertex joins $m$ distinct existing vertices, chosen with probability proportional to $\deg(v) + \delta$, where $\delta > -m$. (My course notes use a different convention: they pick $m$ whole vertices with weight $\deg(v) + \delta/m$. That is the same model with $\delta$ replaced by $\delta/m$, so its exponent would be $3 + \delta/m^2$. I put the full $\delta$ on each vertex to match van der Hofstad, where $\delta/m$ is the offset of each of the $m$ single-edge vertices that are merged into one [5, Section 8.2].) The notes left two questions about it: what does $\delta$ mean, and why do power laws show up?
 
@@ -171,7 +171,7 @@ This is in line with how the largest degree grows in van der Hofstad's version, 
 
 So the power law comes from vertices gaining edges in proportion to the edges they already have, and $\delta$ controls how strong that effect is.
 
-### Answering the question
+### Answering the Question
 
 Does preferential attachment survive sampling? It depends on how the sample is taken.
 
@@ -188,7 +188,7 @@ It tends to $1$. $Y_N$ has fewer than $mN$ edges among $\binom{N}{2}$ pairs, so 
 
 The answer to the title is about both the model and the sample together. The triangle ERGM fails even for a fixed set of vertices, Erdős–Rényi survives vertex sampling but not sampling through its edges, and preferential attachment survives only if you know who came first.
 
-## Running it
+## Running It
 
 ```bash
 pip install -e ".[dev]"
@@ -201,7 +201,7 @@ python scripts/plot_attachment.py  # writes results/attachment.csv
 python scripts/attachment_seeds.py  # writes results/attachment_seeds.csv
 ```
 
-## Contributions and use of AI
+## Contributions and Use of AI
 
 **My work.** The project stems from my Winter 2025 reading course at the University of Toronto with the Department of Mathematics. The starting example, the plan to compare the 3- and 4-node models, and the questions about preferential attachment are all in my [course notes](docs/reading-course-2025/), written before I used AI on this project. I set the project's scope, worked through the derivations and wrote them up by hand in [`docs/project-notes/`](docs/project-notes/), and ran, tested and revised the code. 
 
