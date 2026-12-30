@@ -44,3 +44,30 @@ def test_gap_grows_with_N():
     # Triangle ERGM at θ = 1: the selection gap increases from N = 4 to N = 7.
     gaps = [consistency_gap(ergm, N, 3, theta_triangles=1.0) for N in (4, 5, 6, 7)]
     assert all(a < b for a, b in zip(gaps, gaps[1:]))
+
+
+@pytest.mark.parametrize("theta", [-10.0, -1.0, -0.1, 0.1, 1.0])
+@pytest.mark.parametrize("N", [4, 5, 6])
+def test_every_nonzero_theta_breaks_consistency(N, theta):
+    # P(only edge 12) / P(no edges) is 1 for Y_3, but E[e^(θ c_12) | no edges] after selection.
+    p = select(ergm(N, theta_triangles=theta), N, 3)
+    assert (p[1] / p[0] > 1) == (theta > 0) and not np.isclose(p[1], p[0])
+
+
+@pytest.mark.parametrize("N", [4, 5, 6, 7])
+@pytest.mark.parametrize("theta", [0.1, 1.0, 3.0])
+def test_lower_bound_on_complete_graph(N, theta):
+    bound = (1 + np.exp(-theta * (N - 2) / 3)) ** (-N * (N - 1) / 2)
+    assert ergm(N, theta_triangles=theta)[-1] >= bound
+
+
+def test_erdos_renyi_at_zero_and_one():
+    assert erdos_renyi(4, 0.0)[0] == 1 and erdos_renyi(4, 1.0)[-1] == 1
+    assert consistency_gap(erdos_renyi, 5, 3, p=0.0) == 0
+    assert consistency_gap(erdos_renyi, 5, 3, p=1.0) == 0
+
+
+@pytest.mark.parametrize("p", [-0.1, 1.5, float("nan")])
+def test_erdos_renyi_rejects_invalid_p(p):
+    with pytest.raises(ValueError):
+        erdos_renyi(3, p)

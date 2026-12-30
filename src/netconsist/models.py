@@ -2,6 +2,7 @@
 from itertools import combinations
 
 import numpy as np
+from scipy.special import logsumexp, xlog1py, xlogy
 
 from .graphs import (
     all_digraphs,
@@ -19,8 +20,11 @@ def _normalise(logw):
 
 def erdos_renyi(n, p):
     """P(Y_n = y) for the Erdős–Rényi–Gilbert model: each edge independently w.p. p."""
+    if not 0 <= p <= 1:
+        raise ValueError(f"p must be between 0 and 1, got {p}")
     edges = all_edge_counts(n)
-    return _normalise(edges * np.log(p) + (n * (n - 1) // 2 - edges) * np.log1p(-p))
+    # xlogy(0, 0) = 0, so p = 0 and p = 1 give the empty and the complete graph.
+    return _normalise(xlogy(edges, p) + xlog1py(n * (n - 1) // 2 - edges, -p))
 
 
 def ergm(n, theta_edges=0.0, theta_triangles=0.0):
@@ -67,18 +71,21 @@ def p1(n, rho, theta, alpha, beta):
     return _normalise(logw)
 
 
+def _p1_dyad_logp(rho, theta, alpha_i, beta_i, alpha_j, beta_j):
+    logw = np.array([
+        [0.0, theta + alpha_j + beta_i],
+        [theta + alpha_i + beta_j, 2 * theta + alpha_i + beta_j + alpha_j + beta_i + rho],
+    ])
+    return logw - logsumexp(logw)
+
+
 def p1_dyad(rho, theta, alpha_i, beta_i, alpha_j, beta_j):
     """Distribution of the dyad (y_ij, y_ji) under p1, as a 2x2 array.
 
     Entry [a, b] is P(y_ij = a, y_ji = b) = exp(φ_ij(a, b)) / n_ij, where
     φ_ij(a, b) = a(θ + α_i + β_j) + b(θ + α_j + β_i) + ρab.
     """
-    w = np.array([
-        [0.0, theta + alpha_j + beta_i],
-        [theta + alpha_i + beta_j, 2 * theta + alpha_i + beta_j + alpha_j + beta_i + rho],
-    ])
-    w = np.exp(w)
-    return w / w.sum()
+    return np.exp(_p1_dyad_logp(rho, theta, alpha_i, beta_i, alpha_j, beta_j))
 
 
 def p1_product_form(n, rho, theta, alpha, beta):
@@ -89,7 +96,7 @@ def p1_product_form(n, rho, theta, alpha, beta):
     g = all_digraphs(n)
     logp = np.zeros(g.shape[0])
     for i, j in combinations(range(n), 2):
-        d = np.log(p1_dyad(rho, theta, alpha[i], beta[i], alpha[j], beta[j]))
+        d = _p1_dyad_logp(rho, theta, alpha[i], beta[i], alpha[j], beta[j])
         logp += d[g[:, idx[(i, j)]], g[:, idx[(j, i)]]]
     return np.exp(logp)
 

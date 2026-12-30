@@ -5,8 +5,50 @@ existing vertices, each chosen with probability proportional to deg(v) + δ,
 where δ > -m. The degree distribution has a power-law tail with exponent
 3 + δ/m (van der Hofstad, Random Graphs and Complex Networks, Vol. 1, Ch. 8).
 """
+from itertools import permutations
+
 import numpy as np
 from scipy.special import gammaln
+
+from .graphs import pairs
+
+
+def _check(n, m, delta):
+    if m < 1:
+        raise ValueError("m must be at least 1")
+    if delta <= -m:
+        raise ValueError("delta must be greater than -m")
+    if n <= m:
+        raise ValueError("n must be greater than m")
+
+
+def preferential_attachment(n, m, delta):
+    """P(Y_n = y) for every undirected graph on n vertices, in `all_graphs` order, with
+    vertices labelled in order of arrival. Exact, so only for small n (n ≤ 7)."""
+    _check(n, m, delta)
+    bit = {pair: 1 << c for c, pair in enumerate(pairs(n))}
+    start = sum(bit[pair] for pair in pairs(m + 1))
+    dist = {start: 1.0}
+    for t in range(m + 1, n):  # vertex t joins m of the vertices 0, ..., t - 1
+        grown = {}
+        for y, prob in dist.items():
+            weight = np.full(t, float(delta))
+            for i, j in pairs(t):
+                if y & bit[i, j]:
+                    weight[i] += 1
+                    weight[j] += 1
+            # m draws without replacement, summed over the order of the draws
+            for targets in permutations(range(t), m):
+                p, left = prob, weight.sum()
+                for v in targets:
+                    p *= weight[v] / left
+                    left -= weight[v]
+                new = y + sum(bit[v, t] for v in targets)
+                grown[new] = grown.get(new, 0.0) + p
+        dist = grown
+    out = np.zeros(2 ** len(bit))
+    out[list(dist)] = list(dist.values())
+    return out
 
 
 def simulate_degrees(n, m, delta, seed=0):
@@ -20,12 +62,7 @@ def simulate_degrees(n, m, delta, seed=0):
     B = (m + δ) * (number of existing vertices). A repeated target within one
     step is redrawn.
     """
-    if m < 1:
-        raise ValueError("m must be at least 1")
-    if delta <= -m:
-        raise ValueError("delta must be greater than -m")
-    if n <= m:
-        raise ValueError("n must be greater than m")
+    _check(n, m, delta)
 
     rng = np.random.default_rng(seed)
     deg = np.full(n, m, dtype=np.int64)
