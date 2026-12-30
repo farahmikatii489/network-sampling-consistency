@@ -21,14 +21,23 @@ For small $N$, I compute both sides **exactly**. I list every graph on $N$ verti
 | Erdős–Rényi–Gilbert, $P(\text{edge}) = p$ | Yes (tested exactly, $N = 5 \to n = 3$) |
 | ERGM with edge term only | Yes (same model as above) |
 | $p_1$ model (directed; reciprocity $\rho$, sender $\alpha_i$, receiver $\beta_j$) [3] | Yes (tested exactly, $N = 5 \to n = 2, 3, 4$; gap $< 10^{-14}$) |
-| $p_1$ plus $\tau \cdot$ (number of transitive triads $i \to j \to k,\ i \to k$) | **No** (gap $\approx 0.30$ at $\tau = 0.5$, $N = 4 \to n = 3$) |
-| ERGM with triangle term, $P(y) \propto \exp(\theta \, T(y))$, $T(y)$ = number of triangles | **No** for every $\theta \neq 0$ |
+| $p_1$ plus $\tau \cdot$ (number of transitive triads $i \to j \to k,\ i \to k$) | **No** (gap $\approx 0.49$ at $\tau = 0.5$ with $\rho = \theta = \alpha_i = \beta_j = 0$, $N = 4 \to n = 3$; it depends on the other parameters, from $0.04$ to $0.67$ over 12 random draws) |
+| ERGM with triangle term, $P(y) \propto \exp(\theta \, T(y))$, $T(y)$ = number of triangles | **No** for every $\theta \neq 0$ (proof below) |
+| Preferential attachment, vertices in order of arrival | Yes, but not under random vertex sampling ([see below](#back-to-the-question)) |
 
 ![Consistency gap of the triangle ERGM](figures/triangle_ergm_gap.png)
 
-**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6, 7$ and $\theta \in [0, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$. Dotted lines: the mean-field prediction (see below). Circles mark the exact peaks, crosses the mean-field peaks.
+**Figure 1.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM, $P(y) \propto \exp(\theta \, T(y))$ with $T(y)$ the number of triangles in $y$, for $N = 4, 5, 6, 7$ and $\theta \in [-3, 3]$. Both distributions are computed exactly by enumerating all graphs on $N$ vertices; see [`scripts/plot_gap.py`](scripts/plot_gap.py). The selection map and the definition of consistency follow Crane [1, Ch. 3]. That this model is not consistent under sampling is a special case of Shalizi and Rinaldo [2]; the figure shows the size of the gap for small $N$. Dotted lines: the mean-field prediction for $\theta \ge 0$ (see below). Circles mark the exact peaks, crosses the mean-field peaks.
 
-The gap is zero at $\theta = 0$, grows with $N$, and peaks at a moderate $\theta$. At large $\theta$ the sample from $Y_N$ is almost always a triangle, so the gap follows the falling curve $7/(7 + e^\theta)$, the probability that $Y_3$ is *not* a triangle. Why the peak sits where it does is explained in the mean-field section below.
+**Why every $\theta \neq 0$ fails.** Compare two outcomes for the first three vertices when $N \ge 4$: no edges, and only the edge $(1, 2)$. Under $Y_3$ they are equally likely, since neither has a triangle. Under $S_{3,N}Y_N$, adding the edge $(1, 2)$ to a graph multiplies its weight by $e^{\theta c_{12}}$, where $c_{12}$ is the number of common neighbours of vertices 1 and 2, so the ratio of the two probabilities is
+
+$$\frac{P(S_{3,N}Y_N = \{12\})}{P(S_{3,N}Y_N = \emptyset)} = E\big[e^{\theta c_{12}} \mid S_{3,N}Y_N = \emptyset\big].$$
+
+Since $c_{12} \ge 1$ with positive probability, this is above $1$ for $\theta > 0$ and below $1$ for $\theta < 0$, so the two distributions differ.
+
+For $\theta > 0$ the gap grows with $N$ and peaks at a moderate $\theta$. At large $\theta$ the sample from $Y_N$ is almost always a triangle, so the gap follows the falling curve $7/(7 + e^\theta)$, the probability that $Y_3$ is *not* a triangle. Why the peak sits where it does is explained in the mean-field section below.
+
+For $\theta < 0$ triangles are penalised. The gap still grows with $N$ but is much smaller, and it levels off instead of peaking: as $\theta \to -\infty$ both models become uniform over triangle-free graphs, and the gap tends to $0.063$, $0.104$, $0.134$, $0.157$ for $N = 4, 5, 6, 7$. I only have exact values here. The MCMC and mean-field results below are for $\theta \ge 0$.
 
 For example, with $\theta = 1$, the 3-node model gives the triangle probability $e/(7 + e) \approx 0.280$. That matches the hand calculation in my notes. But if you take 3 nodes from the 4-node model with the same $\theta$, the probability is $\approx 0.478$.
 
@@ -43,13 +52,19 @@ Checks (in [`tests/test_mcmc.py`](tests/test_mcmc.py)):
 - the triple counts match brute force, and the running edge and triangle counts stay exact;
 - for $N = 5, 6, 7$ the MCMC gap matches the exact value to within $0.02$, the tolerance used in the tests;
 - at $\theta = 0$ (Erdős–Rényi with $p = 1/2$) the estimated gap is $\approx 0$;
-- every estimate uses four chains, two started from the empty graph and two from the complete graph. In every run so far they agree.
+- every estimate uses four chains, two started from the empty graph and two from the complete graph. If two chains differ by $0.05$ or more in TV distance, the estimate comes with a warning, and the plotting scripts stop. In every run behind the figures they agree.
 
 ![Selection gap as N grows](figures/triangle_ergm_gap_vs_N.png)
 
-**Figure 2.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM at fixed $\theta$, as the population size $N$ grows. Filled markers: exact enumeration ($N \le 7$). Open markers: MCMC, 4 chains × 2,000 samples, error bars $\pm 2$ standard errors (mostly smaller than the markers). Dashed lines: the limit $7/(7 + e^\theta)$, reached when $S_{3,N}Y_N$ is almost surely a triangle. Data: [`results/gap_vs_N.csv`](results/gap_vs_N.csv); code: [`scripts/plot_gap_vs_N.py`](scripts/plot_gap_vs_N.py).
+**Figure 2.** Total variation distance between $S_{3,N}Y_N$ and $Y_3$ for the triangle ERGM at fixed $\theta$, as the population size $N$ grows. Filled markers: exact enumeration ($N \le 7$). Open markers: MCMC, 4 chains × 2,000 samples, error bars 95% confidence intervals (mostly smaller than the markers). With only four chains these are $\pm 3.18$ standard errors, from the $t$ distribution with 3 degrees of freedom. Dashed lines: the limit $7/(7 + e^\theta)$, reached when $S_{3,N}Y_N$ is almost surely a triangle. Data: [`results/gap_vs_N.csv`](results/gap_vs_N.csv); code: [`scripts/plot_gap_vs_N.py`](scripts/plot_gap_vs_N.py).
 
-For every $\theta > 0$ in the figure, the gap rises to $7/(7 + e^\theta)$, and smaller $\theta$ needs a larger $N$ to get there. Derivation of the sampler and the limit: [`docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf`](docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf).
+For every $\theta > 0$ in the figure, the gap rises to $7/(7 + e^\theta)$, and smaller $\theta$ needs a larger $N$ to get there. Derivation of the sampler, and of the limit once $S_{3,N}Y_N$ is almost surely a triangle: [`docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf`](docs/project-notes/2026-12-22_mcmc_triangle_ergm.pdf).
+
+**Why the sample is almost surely a triangle.** Fix $\theta > 0$ and take $m$ edges out of the complete graph $K_N$. Each missing edge was in $N - 2$ triangles, and each destroyed triangle is counted at most three times, so at least $m(N-2)/3$ triangles are lost. A graph with $m$ missing edges therefore has weight at most $e^{-\theta m (N-2)/3}$ relative to $K_N$. Summing over all graphs,
+
+$$P(Y_N = K_N) \ge \Big(1 + e^{-\theta (N-2)/3}\Big)^{-\binom{N}{2}} \to 1,$$
+
+because $\binom{N}{2} e^{-\theta(N-2)/3} \to 0$. When $Y_N = K_N$ every 3-vertex sample is a triangle, so $P_N(3) \to 1$ and the gap tends to $1 - P_3(3) = 7/(7 + e^\theta)$. The bound is loose: the mean-field section shows that the switch happens much earlier.
 
 ## Why the curve has this shape: mean-field
 
@@ -65,7 +80,7 @@ Code: [`src/netconsist/meanfield.py`](src/netconsist/meanfield.py); checks: [`te
 
 What this explains:
 
-1. **One combination of $\theta$ and $N$.** The density depends only on $a = \theta(N-2)$, so the probability that a sample is a triangle falls on a single curve for every $\theta$ and $N$ (Figure 3a).
+1. **One combination of $\theta$ and $N$.** In the approximation the density depends only on $a = \theta(N-2)$, so the probability that a sample is a triangle is one curve for every $\theta$ and $N$. The real values follow it closely but not exactly (Figure 3a): at $a = 2$ they run from $0.478$ at $N = 4$ down to about $0.442$ at $N = 22$, against a predicted $0.441$.
 2. **A smooth switch, not a jump.** Because the solution is unique, the density rises smoothly with $a$. This is consistent with chains started from the empty and the complete graph always agreeing. $P_N(3)$ passes $\tfrac12$ at $a \approx 2.1$, and the gap reaches half its limit at $a \approx 2.3$–$2.5$, so the switch happens at $\theta \sim 1/N$.
 3. **The size of the gap.** Over all 56 exact and MCMC points the mean-field gap is off by $0.0075$ on average, and by at most $0.01$ for $N \ge 15$ (Figure 3b). It is worst at $N = 4$ (error up to $0.07$), where $c_{ij}$ has only two terms.
 4. **Where the peak is.** At fixed $N$, $(p^*)^3$ rises at rate $\approx 3(N-2)e^{-\theta(N-2)}$ and $e^\theta/(7+e^\theta)$ at rate $7e^\theta/(7+e^\theta)^2$. Setting them equal gives
@@ -94,18 +109,21 @@ So far the sample has been a fixed set of vertices, chosen without looking at th
 | path | a random 2-path $i - j - k$ | $3T / W$ (global clustering) |
 | snowball | a random vertex of degree $\ge 2$, then 2 of its neighbours | average local clustering |
 
-$E$, $T$ and $W$ are the numbers of edges, triangles and 2-paths. I condition on the scheme being able to produce a sample (edge sampling needs at least one edge, for example), and compare samples with $Y_3$ by their number of edges, since the sampler doesn't know which vertex is vertex 1. For exchangeable models, vertex sampling is the same as selection. Values are exact for $N \le 7$ and from MCMC above that, and the tests check each formula against a brute-force enumeration of every possible sample. Derivations: [`docs/project-notes/2026-12-26_sampling_schemes.pdf`](docs/project-notes/2026-12-26_sampling_schemes.pdf).
+"Snowball" is used narrowly here: one seed, one wave, two contacts. Snowball sampling usually follows all contacts, or a fixed number of them, over several waves, which gives samples of varying size.
+
+$E$, $T$ and $W$ are the numbers of edges, triangles and 2-paths. I condition on the scheme being able to produce a sample (edge sampling needs at least one edge, for example), and compare samples with $Y_3$ by their number of edges, since the sampler doesn't know which vertex is vertex 1. Edge, path and snowball samples always contain at least one or two edges, so they can never match a $Y_3$ that might be empty. To separate that from a real difference, I also compare with $Y_3$ sampled by the same scheme, which is $Y_3$ given that it has at least one edge (edge) or two (path, snowball). For exchangeable models, vertex sampling is the same as selection. Values are exact for $N \le 7$ and from MCMC above that, and the tests check each formula against a brute-force enumeration of every possible sample. Derivations: [`docs/project-notes/2026-12-26_sampling_schemes.pdf`](docs/project-notes/2026-12-26_sampling_schemes.pdf).
 
 ![Sampling schemes](figures/sampling_schemes.png)
 
-**Figure 4.** TV distance from $Y_3$ (left) and probability that the sample is a triangle (right) under each scheme, for Erdős–Rényi with $p = 1/2$ (top) and the triangle ERGM with $\theta = 0.1$ (bottom). Filled markers are exact, open markers MCMC (4 chains × 2,000 samples). Dashed line: the triangle probability for $Y_3$. In the top-left panel the path and snowball lines overlap. Made with [`scripts/plot_sampling_schemes.py`](scripts/plot_sampling_schemes.py).
+**Figure 4.** TV distance from $Y_3$ (left), TV distance from $Y_3$ sampled by the same scheme (middle) and probability that the sample is a triangle (right) under each scheme, for Erdős–Rényi with $p = 1/2$ (top) and the triangle ERGM with $\theta = 0.1$ (bottom). Filled markers are exact, open markers MCMC (4 chains × 2,000 samples). Dashed line: the triangle probability for $Y_3$. Dotted line: the limit $7/(7 + e^\theta)$. In the top-left panel the path and snowball lines overlap. Data: [`results/sampling_schemes.csv`](results/sampling_schemes.csv); code: [`scripts/plot_sampling_schemes.py`](scripts/plot_sampling_schemes.py).
 
 What I found:
 
 - Erdős–Rényi is only consistent under vertex sampling. Edge sampling always includes one edge, so the triangle frequency goes to $p^2 = 1/4$ instead of $1/8$. Path and snowball sampling always include two edges, and it goes to $p = 1/2$, four times too high. So whether a model is consistent depends on how the sample is drawn, not just on the model.
 - TV doesn't show this well. Path and snowball samples never have fewer than two edges, so over a wide range of triangle frequencies their TV distance stays at $P_3(0) + P_3(1)$, which is $1/2$ here. That's why I plot the triangle frequency as well.
+- The gap isn't only there because those samples can't be empty. Against $Y_3$ sampled by the same scheme, the Erdős–Rényi gap is smaller but still grows with $N$: for path sampling from $0.06$ at $N = 4$ to $0.19$ at $N = 7$ and $1/4$ in the limit, and for edge sampling to $5/28 \approx 0.18$. A larger network gives the sampler more edges and paths to choose from, and triangles contain more of them.
 - Path and snowball sampling aren't the same for small networks. Path sampling gives more weight to high-degree vertices (global clustering), while snowball sampling weights vertices equally (average local clustering). They converge as $N$ grows.
-- For the triangle ERGM, the scheme matters while the network still looks like Erdős–Rényi, below the switch at $N \approx 25$ for $\theta = 0.1$. Once the network is nearly complete, every scheme sees a triangle and all four gaps approach $7/(7 + e^\theta)$.
+- For the triangle ERGM, the scheme matters while the network still looks like Erdős–Rényi, below the switch at $N \approx 25$ for $\theta = 0.1$. Once the network is nearly complete, every scheme sees a triangle and all four gaps from $Y_3$ approach $7/(7 + e^\theta)$.
 
 ## Growing the network: preferential attachment
 
@@ -121,19 +139,36 @@ which decays like $k^{-(3+\delta/m)}$. Van der Hofstad [5, Theorem 8.3] proves t
 
 **Figure 5.** Preferential attachment with $m = 2$. (a) Degree distribution for three values of $\delta$, simulated (markers, averaged over bins of increasing width) and $p_k$ (lines). At $\delta = -1.8$ the first marker averages degrees 2 and 3 (about $0.85$ and $0.07$ of the vertices), so it sits off the line, and the two highest-degree markers, including the biggest hub, fall below the bottom of the plot. (b) Tail exponent fitted to degrees $\ge 40$ with the estimator of Clauset, Shalizi and Newman [6], with error bars of $\pm 2$ standard errors. Made with [`scripts/plot_attachment.py`](scripts/plot_attachment.py).
 
-For $\delta \le 0$ the fitted exponent is within $0.05$ of $3 + \delta/m$ for the seed plotted here, and within $0.1$ across 16 seeds. At $\delta = -1.8$ it is low on average, because $p_k$ is the limit as $n \to \infty$ and the network is still too small. The average fit rises from $1.89$ at $n = 10^4$ to $2.07$ at $n = 10^6$ and $2.10$ at $n = 10^7$, towards the $2.12$ that the same estimator gives on the exact $p_k$.
+For $\delta \le 0$ the fitted exponent is within $0.05$ of $3 + \delta/m$ for the seed plotted here, and within $0.1$ across 16 seeds. At $\delta = -1.8$ it is low on average, because $p_k$ is the limit as $n \to \infty$ and the network is still too small. The average fit rises from $1.89$ at $n = 10^4$ to $2.07$ at $n = 10^6$ and $2.10$ at $n = 10^7$, towards the $2.12$ that the same estimator gives on the exact $p_k$. These numbers, and the hub sizes below, are in [`results/attachment_seeds.csv`](results/attachment_seeds.csv), made with [`scripts/attachment_seeds.py`](scripts/attachment_seeds.py).
 
 For $\delta > 0$ the fit is also too low, for example $4.23$ instead of $4.5$ at $\delta/m = 1.5$, but here the simulation isn't the problem: applying the same estimator to the exact $p_k$ gives the same low values (dotted line). $p_k$ only behaves like a power law once $k$ is much larger than $m + \delta$, and $40$ isn't large enough there.
 
 As for what $\delta$ means, a new vertex starts with weight $m + \delta$, so $\delta$ sets how much of a chance it gets before anyone has linked to it.
 
-- As $\delta \to -m$ that weight goes to $0$, and vertices nobody has linked to are almost never chosen. The exponent goes to $2$. At $\delta = -1.8$, about 85% of vertices still have only their original 2 edges, and the biggest hub is joined to 13–19% of the network, depending on the random seed.
+- As $\delta \to -m$ that weight goes to $0$, and vertices nobody has linked to are almost never chosen. The exponent goes to $2$. At $\delta = -1.8$, about 85% of vertices still have only their original 2 edges, and the biggest hub is joined to 13–19% of the network, over 16 seeds.
 - At $\delta = 0$ this is the Barabási–Albert model with exponent $3$. Half the vertices keep degree 2, and the biggest hub reaches only 0.2–0.4% of the network.
 - As $\delta \to \infty$ the degrees stop mattering and every vertex is equally likely to be chosen, so the power law disappears.
 
 This is in line with how the largest degree grows in van der Hofstad's version, $n^{1/(2+\delta/m)}$ [5, Theorem 8.14]. It is $\sqrt{n}$ at $\delta = 0$ and gets close to $n$ as $\delta \to -m$.
 
 So the power law comes from vertices gaining edges in proportion to the edges they already have, and $\delta$ controls how strong that effect is.
+
+### Back to the question
+
+Does preferential attachment survive sampling? It depends on how the sample is taken.
+
+**In order of arrival, yes.** A new vertex only adds edges between itself and older vertices. It never changes the edges among vertices that were already there, so the first $n$ arrivals of $Y_N$ *are* $Y_n$, and $S_{n,N}\,Y_N \overset{d}{=} Y_n$ for every $m$ and $\delta$. Unlike the triangle ERGM, the model has plenty of dependence between edges and is still consistent, because it is built by growing. Enumerating every history for $N \le 7$ gives a gap below $10^{-14}$ ([`tests/test_attachment.py`](tests/test_attachment.py)).
+
+**For randomly chosen vertices, no.** Arrival order matters in this model, so vertex sampling is not the same as selection. The gap between 3 random vertices of $Y_N$ and $Y_3$ at $\delta = 0$ is:
+
+| $N$ | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|
+| $m = 1$ | 0.375 | 0.567 | 0.679 | 0.751 |
+| $m = 2$ | 0.500 | 0.710 | 0.814 | 0.873 |
+
+It tends to $1$. $Y_N$ has fewer than $mN$ edges among $\binom{N}{2}$ pairs, so the chance that 3 random vertices have any edge between them is at most $3mN/\binom{N}{2} \to 0$, while $Y_3$ always has at least two edges (it is a path for $m = 1$ and a triangle for $m = 2$).
+
+So the answer to the title is about the model and the sample together. The triangle ERGM fails even for a fixed set of vertices, Erdős–Rényi survives vertex sampling but not sampling through its edges, and preferential attachment survives only if you know who came first.
 
 ## Roadmap
 
@@ -150,10 +185,11 @@ So the power law comes from vertices gaining edges in proportion to the edges th
 pip install -e ".[dev]"
 pytest
 python scripts/plot_gap.py
-python scripts/plot_gap_vs_N.py   # about 15 seconds; writes results/gap_vs_N.csv
+python scripts/plot_gap_vs_N.py  # writes results/gap_vs_N.csv
 python scripts/plot_meanfield.py  # reads results/gap_vs_N.csv
-python scripts/plot_sampling_schemes.py
-python scripts/plot_attachment.py  # about 30 seconds
+python scripts/plot_sampling_schemes.py  # writes results/sampling_schemes.csv
+python scripts/plot_attachment.py  # writes results/attachment.csv
+python scripts/attachment_seeds.py  # writes results/attachment_seeds.csv
 ```
 
 ## Acknowledgements
