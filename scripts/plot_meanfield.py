@@ -1,7 +1,8 @@
 """Figure 3: the mean-field approximation against the exact and MCMC results.
 
 (a) P_N(3), the probability that a 3-vertex sample is a triangle, against
-    a = θ(N - 2). Mean-field predicts one curve, (p*(a))³, for every θ and N.
+    a = θ(N - 2). Mean-field predicts one curve, (p*(a))³, for every θ and N;
+    the exact and MCMC values follow it only approximately.
 (b) The selection gap against N, with the mean-field prediction for each θ.
 
 Reads results/gap_vs_N.csv (written by plot_gap_vs_N.py) and writes
@@ -16,6 +17,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from netconsist.meanfield import meanfield_density, meanfield_gap
+
+plt.style.use(Path(__file__).with_name("figures.mplstyle"))
 
 ROOT = Path(__file__).resolve().parents[1]
 rows = list(csv.DictReader(open(ROOT / "results" / "gap_vs_N.csv")))
@@ -38,7 +41,7 @@ for color, theta in zip(colors, thetas):
              "o", mfc="white", color=color, ms=4, label=f"θ = {theta}")
 ax1.set_xlabel(r"$a = \theta\,(N - 2)$")
 ax1.set_ylabel(r"$P_N(3)$: sample is a triangle")
-ax1.set_title("(a) Every curve depends only on a")
+ax1.set_title("(a) Values nearly collapse onto one curve")
 ax1.set_xlim(0, 12)
 ax1.legend(frameon=False, loc="lower right")
 

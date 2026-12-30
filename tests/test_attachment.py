@@ -2,7 +2,15 @@
 import numpy as np
 import pytest
 
-from netconsist.attachment import fit_tail_exponent, limiting_degree_pmf, simulate_degrees
+from netconsist import consistency_gap
+from netconsist.attachment import (
+    fit_tail_exponent,
+    limiting_degree_pmf,
+    preferential_attachment,
+    simulate_degrees,
+)
+from netconsist.graphs import all_graphs, pairs
+from netconsist.sampling import scheme_gap
 
 
 # the simulation 
@@ -81,3 +89,37 @@ def test_tail_exponent_is_three_plus_delta_over_m(delta, k_min):
 def test_fit_needs_a_tail():
     with pytest.raises(ValueError):
         fit_tail_exponent([1, 2, 3], k_min=10)
+
+# the exact model on small graphs
+
+def test_exact_model_matches_hand_calculation():
+    # m = 1: a hub with 3 neighbours, reached from the 3-vertex star with probability
+    # (2 + δ) / (4 + 3δ). Two of the vertices can be the hub of that star.
+    delta = 0.5
+    p = preferential_attachment(4, 1, delta)
+    deg = np.array([all_graphs(4)[:, [v in e for e in pairs(4)]].sum(axis=1) for v in range(4)])
+    assert np.isclose(p.sum(), 1)
+    assert np.isclose(p[deg.max(axis=0) == 3].sum(), (2 + delta) / (4 + 3 * delta))
+
+
+@pytest.mark.parametrize("m,delta", [(1, 0.0), (2, -1.0), (2, 3.0)])
+def test_exact_model_matches_simulation(m, delta):
+    n, runs = 5, 20_000
+    p = preferential_attachment(n, m, delta)
+    deg = np.array([all_graphs(n)[:, [v in e for e in pairs(n)]].sum(axis=1) for v in range(n)])
+    simulated = np.mean([simulate_degrees(n, m, delta, seed=s) for s in range(runs)], axis=0)
+    assert np.allclose(deg @ p, simulated, atol=0.03)
+
+
+@pytest.mark.parametrize("m,delta", [(1, -0.5), (1, 0.0), (2, -1.8), (2, 0.0), (2, 4.0), (3, 1.0)])
+@pytest.mark.parametrize("N", [5, 6, 7])
+def test_consistent_under_selection_by_arrival_order(m, delta, N):
+    for n in range(m + 1, N):
+        assert consistency_gap(preferential_attachment, N, n, m=m, delta=delta) < 1e-14
+
+
+@pytest.mark.parametrize("m,expected", [(1, [0.375, 0.567, 0.679, 0.751]),
+                                        (2, [0.500, 0.710, 0.814, 0.873])])
+def test_not_consistent_under_random_vertex_sampling(m, expected):
+    gaps = [scheme_gap(preferential_attachment, N, "vertex", m=m, delta=0.0) for N in (4, 5, 6, 7)]
+    assert np.allclose(gaps, expected, atol=1e-3)

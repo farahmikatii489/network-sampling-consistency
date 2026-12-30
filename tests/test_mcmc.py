@@ -6,9 +6,12 @@ import numpy as np
 import pytest
 
 from netconsist.mcmc import (
+    ConvergenceWarning,
     _run_chain,
     _triple_counts,
+    ci95_half_width,
     estimate_gap,
+    estimate_scheme_probs,
     exact_selected_probs,
     initial_graph,
     sample_triple_fractions,
@@ -96,3 +99,35 @@ def test_same_seed_same_result():
 def test_unknown_init_raises():
     with pytest.raises(ValueError):
         initial_graph(5, "half")
+
+
+# --- bad input and convergence --------------------------------------------
+
+@pytest.mark.parametrize("estimate", [estimate_gap, estimate_scheme_probs])
+@pytest.mark.parametrize("bad", [dict(N=2), dict(n_chains=1), dict(n_samples=0)])
+def test_invalid_runs_raise(estimate, bad):
+    with pytest.raises(ValueError):
+        estimate(**{"N": 5, "theta": 0.5, **bad})
+
+
+@pytest.mark.parametrize("theta,expected", [(800.0, [0, 0, 0, 1]), (-800.0, [1 / 7, 3 / 7, 3 / 7, 0])])
+def test_three_vertex_probs_do_not_overflow(theta, expected):
+    assert np.allclose(three_vertex_probs(theta), expected)
+
+
+@pytest.mark.parametrize("estimate", [estimate_gap, estimate_scheme_probs])
+def test_chains_that_have_not_mixed_give_a_warning(estimate):
+    # No burn-in: some chains are still near the complete graph.
+    with pytest.warns(ConvergenceWarning):
+        estimate(20, 0.05, n_samples=100, burn_in=100, thin=1)
+
+
+def test_chains_that_have_mixed_agree(recwarn):
+    est = estimate_gap(10, 0.25, burn_in=20_000, seed=1)
+    assert est["chains_agree"]
+    assert not [w for w in recwarn if issubclass(w.category, ConvergenceWarning)]
+
+
+def test_interval_uses_the_t_distribution():
+    x = np.array([1.0, 2.0, 3.0, 4.0])
+    assert np.isclose(ci95_half_width(x), 3.182 * x.std(ddof=1) / 2, rtol=1e-3)

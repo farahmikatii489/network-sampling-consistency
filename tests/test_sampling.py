@@ -13,6 +13,7 @@ from netconsist.sampling import (
     sampled_class_probs,
     scheme_gap,
     scheme_probs_given_graph,
+    through_scheme,
 )
 from fractions import Fraction
 
@@ -159,3 +160,30 @@ def test_erdos_renyi_large_N_limits():
     assert np.allclose(est["edge"]["p_hat"], [0, 1 / 4, 1 / 2, 1 / 4], atol=0.01)
     for s in ("path", "snowball"):
         assert np.allclose(est[s]["p_hat"], [0, 0, 1 / 2, 1 / 2], atol=0.01)
+
+
+# --- Y_3 sampled by the same scheme ------------------------------------------
+
+@pytest.mark.parametrize("scheme", SCHEMES)
+@pytest.mark.parametrize("theta", [-1.0, 0.0, 0.7])
+def test_through_scheme_matches_sampling_from_three_vertices(scheme, theta):
+    p3 = ergm(3, theta_triangles=theta)
+    assert np.allclose(through_scheme(class_probs(p3), scheme), sampled_class_probs(p3, 3, scheme))
+
+
+def test_same_scheme_gap_for_path_sampling():
+    gaps = [scheme_gap(erdos_renyi, N, "path", same_scheme=True, p=0.5) for N in (4, 5, 6, 7)]
+    assert np.allclose(gaps, [0.059, 0.117, 0.162, 0.190], atol=1e-3)
+
+
+def test_same_scheme_gap_from_mcmc_matches_exact():
+    est = estimate_scheme_probs(6, 0.3, seed=1)
+    for s in SCHEMES:
+        exact = scheme_gap(ergm, 6, s, same_scheme=True, theta_triangles=0.3)
+        assert abs(est[s]["gap_same_scheme"] - exact) < 0.02
+
+
+@pytest.mark.parametrize("scheme", ["edge", "path", "snowball"])
+def test_impossible_samples_raise(scheme):
+    with pytest.raises(ValueError):
+        scheme_gap(erdos_renyi, 5, scheme, p=0.0)

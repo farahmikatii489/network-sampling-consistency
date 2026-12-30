@@ -80,6 +80,18 @@ def test_tau_zero_reduces_to_p1():
 
 
 def test_transitivity_term_breaks_consistency():
-    gap = consistency_gap(p1_with_transitivity, 4, 3, directed=True,
-                          tau=0.5, **random_params(0, rho=1.0))
-    assert gap > 1e-3
+    zero = dict(rho=0.0, theta=0.0, alpha=np.zeros(4), beta=np.zeros(4))
+    gap = consistency_gap(p1_with_transitivity, 4, 3, directed=True, tau=0.5, **zero)
+    assert np.isclose(gap, 0.490, atol=1e-3)
+
+
+def test_size_of_transitivity_gap_depends_on_the_other_parameters():
+    gaps = [consistency_gap(p1_with_transitivity, 4, 3, directed=True,
+                            tau=0.5, **random_params(seed, rho=1.0)) for seed in range(12)]
+    assert np.isclose(min(gaps), 0.042, atol=1e-3) and np.isclose(max(gaps), 0.672, atol=1e-3)
+
+
+@pytest.mark.parametrize("rho,expected", [(800.0, [[0, 0], [0, 1]]), (-800.0, [[1, 1], [1, 0]])])
+def test_dyad_does_not_overflow(rho, expected):
+    expected = np.array(expected) / np.sum(expected)
+    assert np.allclose(p1_dyad(rho, 0, 0, 0, 0, 0), expected)
