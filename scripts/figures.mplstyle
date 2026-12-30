@@ -1,0 +1,4 @@
+# Shared by every plotting script. DejaVu Sans ships with matplotlib, so the
+# figures look the same on any machine.
+font.family: DejaVu Sans
+mathtext.fontset: dejavusans

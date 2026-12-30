@@ -1,6 +1,6 @@
 """Figure 1: consistency gap of the triangle ERGM as a function of θ and N.
 
-Solid lines: exact, by enumeration. Dotted lines: mean-field prediction.
+Solid lines: exact, by enumeration. Dotted lines: mean-field prediction (θ ≥ 0 only).
 Markers: the peak of each curve (circle exact, cross mean-field).
 
 Usage: python scripts/plot_gap.py   (writes figures/triangle_ergm_gap.png)
@@ -15,7 +15,9 @@ from scipy.optimize import minimize_scalar
 from netconsist import consistency_gap, ergm
 from netconsist.meanfield import meanfield_gap, meanfield_peak_theta
 
-thetas = np.linspace(0, 3, 61)
+plt.style.use(Path(__file__).with_name("figures.mplstyle"))
+
+thetas = np.linspace(-3, 3, 121)
 fine = np.linspace(0, 3, 301)
 n = 3
 fig, ax = plt.subplots(figsize=(7.2, 4))
@@ -27,6 +29,7 @@ for color, N in zip(plt.rcParams["axes.prop_cycle"].by_key()["color"], (4, 5, 6,
     mf_peak = meanfield_peak_theta(N)
     ax.plot(peak, gap(peak), "o", color=color, ms=5)
     ax.plot(mf_peak, meanfield_gap(mf_peak, N), "x", color=color, ms=6)
+ax.axvline(0, color="gray", lw=0.6)
 ax.set_xlabel("triangle parameter θ")
 ax.set_ylabel(rf"TV distance, $S_{{{n},N}}Y_N$ vs $Y_{n}$")
 ax.set_title("Triangle ERGM is not consistent under selection")

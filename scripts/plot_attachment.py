@@ -14,6 +14,8 @@ import numpy as np
 
 from netconsist.attachment import fit_tail_exponent, limiting_degree_pmf, simulate_degrees
 
+plt.style.use(Path(__file__).with_name("figures.mplstyle"))
+
 ROOT = Path(__file__).resolve().parents[1]
 N = 1_000_000
 M = 2
