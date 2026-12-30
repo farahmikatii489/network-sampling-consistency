@@ -72,7 +72,7 @@ Given every other edge, edge $(i, j)$ is present with probability $\sigma(\theta
 
 $$p = \sigma\big(a\,p^2\big), \qquad a = \theta\,(N - 2).$$
 
-For every $a \ge 0$ this has exactly one solution $p^*(a)$. It rises from $\tfrac12$ at $a = 0$, with $1 - p^*(a) \approx e^{-a}$ for large $a$. Treating the three sampled edges as independent gives $P_N(k) \approx \text{Binomial}(3, p^*)$, and once the switch is under way
+For every $a \ge 0$ this has exactly one solution $p^{\ast}(a)$. It rises from $\tfrac12$ at $a = 0$, with $1 - p^{\ast}(a) \approx e^{-a}$ for large $a$. Treating the three sampled edges as independent gives $P_N(k) \approx \text{Binomial}(3, p^*)$, and once the switch is under way
 
 $$\text{gap} \approx (p^*)^3 - \frac{e^\theta}{7 + e^\theta}.$$
 
@@ -81,7 +81,7 @@ Code: [`src/netconsist/meanfield.py`](src/netconsist/meanfield.py); checks: [`te
 What this explains:
 
 1. **One combination of $\theta$ and $N$.** In the approximation the density depends only on $a = \theta(N-2)$, so the probability that a sample is a triangle is one curve for every $\theta$ and $N$. The real values follow it closely but not exactly (Figure 3a): at $a = 2$ they run from $0.478$ at $N = 4$ down to about $0.442$ at $N = 22$, against a predicted $0.441$.
-2. **A smooth switch, not a jump.** Because the solution is unique, the density rises smoothly with $a$. This is consistent with chains started from the empty and the complete graph always agreeing. $P_N(3)$ passes $\tfrac12$ at $a \approx 2.1$, and the gap reaches half its limit at $a \approx 2.3$–$2.5$, so the switch happens at $\theta \sim 1/N$.
+2. **A smooth switch, not a jump.** Because the solution is unique, the density rises smoothly with $a$. This is consistent with chains started from the empty and the complete graph always agreeing. $P_N(3)$ passes $\tfrac12$ at $a \approx 2.1$, and the gap reaches half its limit at $a$ between $2.3$ and $2.5$, so the switch happens at $\theta \sim 1/N$.
 3. **The size of the gap.** Over all 56 exact and MCMC points the mean-field gap is off by $0.0075$ on average, and by at most $0.01$ for $N \ge 15$ (Figure 3b). It is worst at $N = 4$ (error up to $0.07$), where $c_{ij}$ has only two terms.
 4. **Where the peak is.** At fixed $N$, $(p^*)^3$ rises at rate $\approx 3(N-2)e^{-\theta(N-2)}$ and $e^\theta/(7+e^\theta)$ at rate $7e^\theta/(7+e^\theta)^2$. Setting them equal gives
    $$\theta_{\text{peak}}\,(N - 2) \approx \ln(N - 2) + \ln\tfrac{192}{7},$$
@@ -96,7 +96,7 @@ What this explains:
 
 **Figure 3.** (a) Probability that the 3-vertex sample is a triangle, $P_N(3)$, against $a = \theta(N-2)$, for the four values of $\theta$ in Figure 2. Filled markers: exact ($N \le 7$); open markers: MCMC. Black line: the mean-field prediction $(p^*(a))^3$. (b) The gap against $N$ (markers, as in Figure 2) with the mean-field prediction for each $\theta$ (lines). The kinks in the lines are real: TV is a sum of absolute values, so its slope changes when one of the differences $P_N(k) - P_3(k)$ changes sign. Code: [`scripts/plot_meanfield.py`](scripts/plot_meanfield.py).
 
-The approximation ignores correlations between edges, which is why it improves as $N$ grows and $c_{ij}$ concentrates around its mean. For dense graphs in the large-$N$ limit, Chatterjee and Diaconis [4] make this rigorous: with a nonnegative triangle parameter the model is close to an Erdős–Rényi graph whose density solves a variational problem of the same form.
+The approximation ignores correlations between edges, which is why it improves as $N$ grows and $c_{ij}$ concentrates around its mean. For dense graphs in the limit of large $N$, Chatterjee and Diaconis [4] make this rigorous: with a nonnegative triangle parameter the model is close to an Erdős–Rényi graph whose density solves a variational problem of the same form.
 
 ## Other sampling schemes
 
